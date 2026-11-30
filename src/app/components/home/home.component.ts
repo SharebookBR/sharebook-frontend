@@ -13,6 +13,14 @@ import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-a
 
 const EDITORIAL_SHOWCASE_RANDOM_SEED_KEY = makeStateKey<number>('home:editorial-showcase-random-seed');
 
+const HUNGER_GAMES_SERIES_ORDER = [
+  'Jogos Vorazes',
+  'Em Chamas',
+  'A Esperança',
+  'A Cantiga dos Pássaros e das Serpentes',
+  'Amanhecer na Colheita'
+];
+
 @Component({
     selector: 'app-home',
     templateUrl: './home.component.html',
@@ -33,6 +41,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   public witchesShowcase: Book[] = [];
 
   public dangerousLoveShowcase: Book[] = [];
+
+  public hungerGamesShowcase: Book[] = [];
 
   private _destroySubscribes$ = new Subject<void>();
   private readonly _editorialShowcaseRandomSeed: number;
@@ -93,6 +103,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.getEbooks();
     this.getWitchesShowcase();
     this.getDangerousLoveShowcase();
+    this.getHungerGamesShowcase();
     this.getTopDownloadedEbooks();
     this.getCategoriesShowcase();
     this.trackCampaignBannerView();
@@ -149,6 +160,26 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.shuffleShowcaseInBrowser('dangerousLove');
         this._cdr.markForCheck();
       });
+  }
+
+  getHungerGamesShowcase() {
+    this._tagService
+      .getBooksByTag('jogos-vorazes', 1, HUNGER_GAMES_SERIES_ORDER.length)
+      .pipe(
+        catchError(() => of({ page: 1, itemsPerPage: HUNGER_GAMES_SERIES_ORDER.length, totalItems: 0, items: [] } as TagBooksPage)),
+        takeUntil(this._destroySubscribes$)
+      )
+      .subscribe((response) => {
+        this.hungerGamesShowcase = [...(response.items ?? [])].sort(
+          (left, right) => this.getHungerGamesSeriesPosition(left) - this.getHungerGamesSeriesPosition(right)
+        );
+        this._cdr.markForCheck();
+      });
+  }
+
+  private getHungerGamesSeriesPosition(book: Book): number {
+    const position = HUNGER_GAMES_SERIES_ORDER.indexOf(book.title);
+    return position === -1 ? HUNGER_GAMES_SERIES_ORDER.length : position;
   }
 
   private getEditorialShowcaseRandomSeed(): number {

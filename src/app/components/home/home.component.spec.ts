@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, TransferState } from '@angular/core';
+import { of } from 'rxjs';
 import { HomeComponent } from './home.component';
 import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-analytics.service';
 
@@ -18,7 +19,7 @@ describe('HomeComponent campaign analytics', () => {
       {} as any,
       {} as any,
       {} as any,
-      {} as ChangeDetectorRef,
+      { markForCheck: () => undefined } as ChangeDetectorRef,
       { get: () => 1 } as unknown as TransferState,
       analytics,
       platformId
@@ -51,5 +52,29 @@ describe('HomeComponent campaign analytics', () => {
     (component as any).trackCampaignBannerView();
 
     expect(analytics.sendEvent).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Hunger Games showcase in publication order', () => {
+    const component = createComponent();
+    const tagService = (component as any)._tagService;
+    tagService.getBooksByTag = () => of({
+      items: [
+        { title: 'Amanhecer na Colheita' },
+        { title: 'Jogos Vorazes' },
+        { title: 'A Esperança' },
+        { title: 'Em Chamas' },
+        { title: 'A Cantiga dos Pássaros e das Serpentes' }
+      ]
+    });
+
+    component.getHungerGamesShowcase();
+
+    expect(component.hungerGamesShowcase.map((book) => book.title)).toEqual([
+      'Jogos Vorazes',
+      'Em Chamas',
+      'A Esperança',
+      'A Cantiga dos Pássaros e das Serpentes',
+      'Amanhecer na Colheita'
+    ]);
   });
 });

@@ -32,6 +32,17 @@
 
 <div class="container shelves">
 
+  <!-- VITRINE EDITORIAL — JOGOS VORAZES -->
+  @if (hungerGamesShowcase.length > 0) {
+    <app-book-shelf
+      title="Jogos Vorazes: a série completa"
+      description="Cinco histórias. Cinco doações. Acompanhe cada lançamento."
+      [books]="hungerGamesShowcase"
+      [moreLink]="['/tags', 'jogos-vorazes']"
+      ariaLabel="Série Jogos Vorazes"
+    ></app-book-shelf>
+  }
+
   <!-- NENHUM LIVRO -->
   @if (!hasBook && ebooks.length === 0) {
     <p class="text-center mt-4">
