@@ -595,7 +595,7 @@ export class ListComponent implements OnInit, OnDestroy {
 
   public getPrimaryActionLabel(book: BookVMItem): string {
     if (this.canChooseWinnerNow(book)) {
-      return 'Escolher quem vai receber';
+      return 'Escolher ganhador';
     }
 
     return 'Ver solicitações';

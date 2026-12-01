@@ -472,7 +472,7 @@ export class DonationsComponent implements OnInit, OnDestroy {
     }
 
     if (this.canChooseWinnerNow(book)) {
-      return 'Escolher quem vai receber';
+      return 'Escolher ganhador';
     }
 
     return 'Ver solicitações';

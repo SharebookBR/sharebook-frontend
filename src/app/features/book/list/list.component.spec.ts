@@ -120,6 +120,14 @@ describe('ListComponent request limit', () => {
     }));
   });
 
+  it('uses the canonical label for choosing a person winner', () => {
+    expect(component.getPrimaryActionLabel({
+      type: 'Printed',
+      status: BookDonationStatus.WAITING_DECISION,
+      chooseDate: '2000-01-01T00:00:00Z',
+    } as any)).toBe('Escolher ganhador');
+  });
+
   it('shows scheduled dates in calendar order with notification and request icons', () => {
     const card = component.getCard({
       title: 'Livro agendado',

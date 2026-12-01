@@ -50,6 +50,14 @@ describe('DonationsComponent release interest', () => {
     expect(component.getPrimaryActionLabel({ type: 'Printed', status: BookDonationStatus.AVAILABLE } as any)).toBe('Ver solicitações');
   });
 
+  it('uses the canonical label for choosing a person winner', () => {
+    expect(component.getPrimaryActionLabel({
+      type: 'Printed',
+      status: BookDonationStatus.WAITING_DECISION,
+      chooseDate: '2000-01-01T00:00:00Z',
+    } as any)).toBe('Escolher ganhador');
+  });
+
   it('provides only donor actions to the shared card', () => {
     const card = component.getCard({
       title: 'Livro da pessoa doadora',
