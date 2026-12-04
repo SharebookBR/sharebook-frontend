@@ -32,6 +32,16 @@
 
 <div class="container shelves">
 
+  <!-- LIVROS FÍSICOS — AÇÃO PRINCIPAL DO SHAREBOOK -->
+  @if (hasBook) {
+    <app-book-shelf
+      title="Livros físicos"
+      [books]="availableBooks"
+      moreLink="/buscar/fisico"
+      ariaLabel="Livros físicos disponíveis"
+    ></app-book-shelf>
+  }
+
   <!-- VITRINE EDITORIAL — JOGOS VORAZES -->
   @if (hungerGamesShowcase.length > 0) {
     <app-book-shelf
@@ -49,16 +59,6 @@
       Nenhum livro encontrado &#9785; — Ajude o Sharebook e
       <strong><a routerLink="/livros/doar">doe um livro agora</a></strong>.
     </p>
-  }
-
-  <!-- LIVROS EM DESTAQUE -->
-  @if (hasBook) {
-    <app-book-shelf
-      title="Livros físicos"
-      [books]="availableBooks"
-      moreLink="/buscar/fisico"
-      ariaLabel="Livros físicos disponíveis"
-    ></app-book-shelf>
   }
 
   <!-- VITRINE EDITORIAL FIXA — BRUXAS E MAGIA -->
