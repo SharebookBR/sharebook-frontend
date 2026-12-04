@@ -10,6 +10,7 @@ import { CategoryService } from 'src/app/features/category/services/category.ser
 import { CategoryShowcase, ShowcaseBookItem } from '../../core/models/home-showcase';
 import { TagBooksPage, TagService } from 'src/app/features/tag/services/tag.service';
 import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-analytics.service';
+import { BookShelfSelection } from 'src/app/shared/book-shelf/book-shelf.component';
 
 const EDITORIAL_SHOWCASE_RANDOM_SEED_KEY = makeStateKey<number>('home:editorial-showcase-random-seed');
 
@@ -111,6 +112,20 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   public trackCampaignCtaClick(): void {
     this._analytics.sendEvent('vakinha_cta_click', this._campaignAnalyticsParams);
+  }
+
+  public onPhysicalShelfBookImpression(selection: BookShelfSelection): void {
+    this._analytics.sendEvent('physical_shelf_book_impression', {
+      book_title: selection.book.title,
+      book_slug: selection.book.slug,
+    });
+  }
+
+  public onPhysicalShelfBookClick(selection: BookShelfSelection): void {
+    this._analytics.sendEvent('physical_shelf_book_click', {
+      book_title: selection.book.title,
+      book_slug: selection.book.slug,
+    });
   }
 
   private trackCampaignBannerView(): void {

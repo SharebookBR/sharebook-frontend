@@ -46,6 +46,26 @@ describe('HomeComponent campaign analytics', () => {
     expect(analytics.sendEvent).toHaveBeenCalledWith('vakinha_cta_click', campaignParams);
   });
 
+  it('records physical shelf impressions and clicks with the selected book', () => {
+    const component = createComponent();
+    const selection = {
+      book: { slug: 'livro-fisico', title: 'Livro Físico' },
+      position: 1,
+    } as any;
+
+    component.onPhysicalShelfBookImpression(selection);
+    component.onPhysicalShelfBookClick(selection);
+
+    expect(analytics.sendEvent).toHaveBeenCalledWith('physical_shelf_book_impression', {
+      book_title: 'Livro Físico',
+      book_slug: 'livro-fisico',
+    });
+    expect(analytics.sendEvent).toHaveBeenCalledWith('physical_shelf_book_click', {
+      book_title: 'Livro Físico',
+      book_slug: 'livro-fisico',
+    });
+  });
+
   it('does not attempt a banner view during SSR', () => {
     const component = createComponent('server');
 

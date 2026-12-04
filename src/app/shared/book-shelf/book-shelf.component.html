@@ -35,8 +35,10 @@
     <div #track class="book-shelf__track" role="list" (scroll)="updateArrows()" [attr.aria-label]="ariaLabel">
       @for (book of books; track trackBook(index, book); let index = $index) {
         <div
+          #bookItem
           class="book-shelf__item"
           role="listitem"
+          [attr.data-position]="index + 1"
           (click)="selectBook(book, index)"
           >
           <app-book-card [book]="book" layout="shelf" [showDownloadCount]="showDownloadCount"></app-book-card>

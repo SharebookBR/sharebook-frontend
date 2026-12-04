@@ -194,6 +194,37 @@
         <canvas #chartDownloads></canvas>
       </div>
     </div>
+    <div class="card physical-shelf-card">
+      <h3>Home · livros físicos</h3>
+      <p class="physical-shelf-intro">
+        Impressão só conta quando pelo menos metade do card fica visível no carrossel. CTR mede o avanço da vitrine para a PDP.
+      </p>
+      <table class="books-table events-table">
+        <thead>
+          <tr>
+            <th>Livro</th>
+            <th class="text-right">Impressões</th>
+            <th class="text-right">Cliques</th>
+            <th class="text-right">CTR</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (book of currentPhysicalShelfBooks; track book.slug; let i = $index) {
+            <tr>
+              <td class="title"><span class="rank">{{ i + 1 }}</span>{{ book.title }}</td>
+              <td class="text-right">{{ book.impressions | number }}</td>
+              <td class="text-right">{{ book.clicks | number }}</td>
+              <td class="text-right funnel-rate">{{ physicalShelfBookCtr(book) | percent:'1.1-1' }}</td>
+            </tr>
+          }
+          @if (currentPhysicalShelfBooks.length === 0) {
+            <tr>
+              <td colspan="4" class="empty-row">Ainda não há impressões de livros físicos neste período.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     <div class="charts-grid">
       <div class="card">
         <h3>Top {{ currentTopViews.length }} livros por visualizações</h3>

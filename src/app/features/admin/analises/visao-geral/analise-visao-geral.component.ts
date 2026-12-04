@@ -18,6 +18,12 @@ interface BookMetric {
   type?: 'Printed' | 'Eletronic';
   isScheduled?: boolean;
 }
+interface PhysicalShelfBookMetric {
+  slug: string;
+  title: string;
+  impressions: number;
+  clicks: number;
+}
 interface EventMetric { eventName: string; count: number; users: number; }
 interface PrelaunchInterestFunnel { startDate: string; clicks: number; conversions: number; }
 interface SearchTermMetric { term: string; count: number; users: number; }
@@ -67,6 +73,8 @@ interface DashboardData {
   topBooksByDownloadsPerWeek: Record<string, BookMetric[]>;
   eventSummary: EventMetric[];
   eventSummaryPerWeek: Record<string, EventMetric[]>;
+  physicalShelfBooks: PhysicalShelfBookMetric[];
+  physicalShelfBooksPerWeek: Record<string, PhysicalShelfBookMetric[]>;
   prelaunchInterestFunnel: PrelaunchInterestFunnel;
   searchAnalytics: SearchAnalytics;
   searchConsole?: SearchConsoleAnalytics;
@@ -217,6 +225,16 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     if (!this.data) return [];
     if (!this.selectedWeek || this.selectedWeek === 'all') return this.data.topBooksByDownloads;
     return this.data.topBooksByDownloadsPerWeek[this.selectedWeek] ?? [];
+  }
+
+  get currentPhysicalShelfBooks(): PhysicalShelfBookMetric[] {
+    if (!this.data) return [];
+    if (!this.selectedWeek || this.selectedWeek === 'all') return this.data.physicalShelfBooks ?? [];
+    return this.data.physicalShelfBooksPerWeek?.[this.selectedWeek] ?? [];
+  }
+
+  physicalShelfBookCtr(book: PhysicalShelfBookMetric): number {
+    return book.impressions > 0 ? book.clicks / book.impressions : 0;
   }
 
   private eventCount(name: string): number {

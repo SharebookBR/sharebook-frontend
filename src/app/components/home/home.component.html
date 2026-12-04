@@ -39,6 +39,8 @@
       [books]="availableBooks"
       moreLink="/buscar/fisico"
       ariaLabel="Livros físicos disponíveis"
+      (bookImpressed)="onPhysicalShelfBookImpression($event)"
+      (bookSelected)="onPhysicalShelfBookClick($event)"
     ></app-book-shelf>
   }
 

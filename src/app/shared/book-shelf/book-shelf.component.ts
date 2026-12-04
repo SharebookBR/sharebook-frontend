@@ -4,14 +4,20 @@ import {
   ElementRef,
   EventEmitter,
   HostListener,
+  Inject,
   Input,
   OnChanges,
   OnDestroy,
   Output,
+  PLATFORM_ID,
+  QueryList,
   SimpleChanges,
   ViewChild,
+  ViewChildren,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Subscription } from 'rxjs';
 
 import { BookCardInput } from '../book-card/book-card.component';
 
@@ -41,8 +47,10 @@ export class BookShelfComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() showDownloadCount = false;
 
   @Output() bookSelected = new EventEmitter<BookShelfSelection>();
+  @Output() bookImpressed = new EventEmitter<BookShelfSelection>();
 
   @ViewChild('track') private trackRef: ElementRef<HTMLElement>;
+  @ViewChildren('bookItem') private bookItems: QueryList<ElementRef<HTMLElement>>;
 
   leftDisabled = true;
   rightDisabled = true;
@@ -50,10 +58,20 @@ export class BookShelfComponent implements AfterViewInit, OnChanges, OnDestroy {
   private viewInitialized = false;
   private arrowUpdateTimer: ReturnType<typeof setTimeout>;
   private scrollResetTimer: ReturnType<typeof setTimeout>;
+  private impressionObserver?: IntersectionObserver;
+  private bookItemsChangesSubscription?: Subscription;
+  private impressedBookSlugs = new Set<string>();
+
+  constructor(@Inject(PLATFORM_ID) private readonly _platformId: object) {}
 
   ngAfterViewInit(): void {
     this.viewInitialized = true;
     this.scheduleArrowUpdate();
+
+    if (isPlatformBrowser(this._platformId)) {
+      this.bookItemsChangesSubscription = this.bookItems.changes.subscribe(() => this.observeVisibleBooks());
+      this.observeVisibleBooks();
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -69,6 +87,8 @@ export class BookShelfComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (this.scrollResetTimer) {
       clearTimeout(this.scrollResetTimer);
     }
+    this.impressionObserver?.disconnect();
+    this.bookItemsChangesSubscription?.unsubscribe();
   }
 
   @HostListener('window:resize')
@@ -133,5 +153,44 @@ export class BookShelfComponent implements AfterViewInit, OnChanges, OnDestroy {
     }
 
     track.scrollLeft = 0;
+  }
+
+  private observeVisibleBooks(): void {
+    if (!isPlatformBrowser(this._platformId) || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    this.impressionObserver?.disconnect();
+    this.impressionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || entry.intersectionRatio < 0.5) {
+            continue;
+          }
+
+          const position = Number((entry.target as HTMLElement).dataset.position);
+          const book = this.books[position - 1];
+
+          if (!book || this.impressedBookSlugs.has(book.slug)) {
+            this.impressionObserver?.unobserve(entry.target);
+            continue;
+          }
+
+          this.impressedBookSlugs.add(book.slug);
+          this.bookImpressed.emit({ book, position });
+          this.impressionObserver?.unobserve(entry.target);
+        }
+      },
+      {
+        threshold: 0.5,
+      }
+    );
+
+    this.bookItems.forEach((item, index) => {
+      const book = this.books[index];
+      if (book && !this.impressedBookSlugs.has(book.slug)) {
+        this.impressionObserver?.observe(item.nativeElement);
+      }
+    });
   }
 }

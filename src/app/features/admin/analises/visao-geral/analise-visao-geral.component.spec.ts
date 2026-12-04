@@ -61,6 +61,15 @@ describe('AnaliseVisaoGeralComponent', () => {
     expect(component.funnelVakinha).toEqual({ views: 80, clicks: 12, rate: '15%' });
   });
 
+  it('calculates the physical shelf CTR from visible impressions and clicks', () => {
+    expect(component.physicalShelfBookCtr({
+      slug: 'livro-fisico',
+      title: 'Livro físico',
+      impressions: 40,
+      clicks: 6,
+    })).toBe(0.15);
+  });
+
   it('maps view-ranking catalog metadata to the canonical badges', () => {
     const scheduledPhysical = { type: 'Printed', isScheduled: true } as any;
     const digital = { type: 'Eletronic', isScheduled: false } as any;
