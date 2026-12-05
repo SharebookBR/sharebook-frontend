@@ -114,6 +114,7 @@ import { UnsubscribeComponent } from './features/auth/unsubscribe/unsubscribe.co
 import { EbookRecentComponent } from './components/ebook-recent/ebook-recent.component';
 import { NotFoundComponent } from './features/static-pages/not-found/not-found.component';
 import { NotFoundPageComponent } from './features/static-pages/not-found-page/not-found-page.component';
+import { VaquinhaStoryComponent } from './features/static-pages/vaquinha-story/vaquinha-story.component';
 
 @NgModule({ declarations: [
         AppComponent,
@@ -173,6 +174,7 @@ import { NotFoundPageComponent } from './features/static-pages/not-found-page/no
         EbookRecentComponent,
         NotFoundComponent,
         NotFoundPageComponent,
+        VaquinhaStoryComponent,
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         AppRoutingModule,

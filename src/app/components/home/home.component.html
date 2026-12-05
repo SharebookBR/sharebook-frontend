@@ -1,29 +1,28 @@
 <!-- HERO -->
-<section class="hero hero--campaign" aria-label="Vaquinha Livros em movimento">
+<section class="hero hero--campaign" aria-label="A vaquinha deu certo">
   <div class="hero__body">
     <section class="campaign-banner">
       <figure class="campaign-banner__media">
         <img
-          src="assets/img/campaign/livro-em-movimento.jpg"
+          src="assets/img/campaign/vaquinha-um-livro-virou-treze.jpg"
           width="1280"
-          height="720"
-          alt="Um exemplar usado de O Código Da Vinci sendo passado de uma mão para outra"
+          height="640"
+          alt="Um exemplar de O Código Da Vinci à frente de doze novos livros, com um laço em forma de coração"
           fetchpriority="high"
         >
       </figure>
       <div class="campaign-banner__content">
-        <h1 class="campaign-banner__title">Faça essa história circular.</h1>
-        <p class="campaign-banner__subtitle">122 leitores pediram este livro.</p>
-        <p class="campaign-banner__copy">Você ajuda a colocar um livro em movimento. O Sharebook cuida da compra, da organização e da entrega.</p>
+        <p class="campaign-banner__eyebrow">🎉 A vaquinha deu certo!</p>
+        <h1 class="campaign-banner__title">Um livro virou treze!</h1>
+        <p class="campaign-banner__thanks">OBRIGADO! ❤️</p>
+        <p class="campaign-banner__copy">Graças à nossa comunidade, mais 12 leitores vão receber <em>O Código Da Vinci</em>.</p>
         <div class="campaign-banner__actions">
           <a
             mat-flat-button
-            [href]="campaignUrl"
-            target="_blank"
-            rel="noopener noreferrer"
+            routerLink="/historia/um-livro-virou-treze"
             class="campaign-banner__button"
             (click)="trackCampaignCtaClick()"
-          >Participar da vaquinha</a>
+          >Conheça essa história</a>
         </div>
       </div>
     </section>

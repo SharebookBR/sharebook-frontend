@@ -30,7 +30,6 @@ const HUNGER_GAMES_SERIES_ORDER = [
     standalone: false
 })
 export class HomeComponent implements OnInit, OnDestroy {
-  public readonly campaignUrl = 'https://www.vakinha.com.br/vaquinha/doe-um-livro?utm_source=sharebook&utm_medium=hero&utm_campaign=livros-em-movimento';
   public availableBooks: ShowcaseBookItem[] = [];
   public hasBook: Boolean = true;
   public ebooks: Book[] = [];
@@ -49,11 +48,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly _editorialShowcaseRandomSeed: number;
   private _dangerousLovePool: Book[] = [];
   private _browserShuffleTimeouts: ReturnType<typeof setTimeout>[] = [];
-  private readonly _campaignViewSessionKey = 'sharebook:analytics:vakinha-banner-view';
+  private readonly _campaignViewSessionKey = 'sharebook:analytics:vakinha-celebration-banner-view';
   private readonly _campaignAnalyticsParams = {
     placement: 'home_hero',
-    campaign: 'livros_em_movimento',
-    variant: 'editorial_warm'
+    campaign: 'vaquinha_um_livro_virou_treze',
+    variant: 'celebration_violet_gold'
   };
 
   constructor(

@@ -35,6 +35,7 @@ import { SettingsComponent } from '../features/account/settings/settings.compone
 import { UnsubscribeComponent } from '../features/auth/unsubscribe/unsubscribe.component';
 import { EbookRecentComponent } from '../components/ebook-recent/ebook-recent.component';
 import { NotFoundComponent } from '../features/static-pages/not-found/not-found.component';
+import { VaquinhaStoryComponent } from '../features/static-pages/vaquinha-story/vaquinha-story.component';
 
 const routes: Routes = [
   {
@@ -145,6 +146,10 @@ const routes: Routes = [
   {
     path: 'apoie-projeto',
     component: ContributeProjectComponent,
+  },
+  {
+    path: 'historia/um-livro-virou-treze',
+    component: VaquinhaStoryComponent,
   },
   {
     path: 'register',

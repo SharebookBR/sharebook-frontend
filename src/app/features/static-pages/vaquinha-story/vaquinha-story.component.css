@@ -1,0 +1,271 @@
+:host {
+  display: block;
+}
+
+.vaquinha-story {
+  background: #fffaf0;
+  color: #2b173e;
+  overflow: hidden;
+}
+
+.vaquinha-story__hero {
+  align-items: center;
+  background:
+    linear-gradient(90deg, rgba(25, 13, 45, 0.94) 0%, rgba(42, 25, 65, 0.76) 51%, rgba(25, 13, 45, 0.3) 100%),
+    url('../../../../assets/img/campaign/vaquinha-um-livro-virou-treze.jpg') center / cover;
+  display: flex;
+  min-height: min(540px, 55vw);
+  position: relative;
+}
+
+.vaquinha-story__hero-content {
+  padding-bottom: 90px;
+  padding-top: 90px;
+}
+
+.vaquinha-story__eyebrow,
+.vaquinha-story__kicker {
+  color: #c98426;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+
+.vaquinha-story__hero h1 {
+  color: #fff8e9;
+  font-size: clamp(3rem, 7vw, 6.4rem);
+  font-weight: 800;
+  letter-spacing: -0.065em;
+  line-height: 0.91;
+  margin: 0;
+  max-width: 710px;
+}
+
+.vaquinha-story__lead {
+  color: #fff8e9;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  line-height: 1.55;
+  margin: 28px 0 0;
+  max-width: 540px;
+}
+
+.vaquinha-story__opening,
+.vaquinha-story__chapter {
+  align-items: center;
+  display: grid;
+  gap: clamp(32px, 7vw, 104px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  padding-bottom: 104px;
+  padding-top: 104px;
+}
+
+.vaquinha-story h2 {
+  color: #2b173e;
+  font-size: clamp(2rem, 3.8vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  margin: 0 0 24px;
+}
+
+.vaquinha-story__intro p:not(.vaquinha-story__kicker),
+.vaquinha-story__chapter-copy p:not(.vaquinha-story__kicker) {
+  color: #584565;
+  font-size: 1.12rem;
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+
+.vaquinha-story__image {
+  box-shadow: 0 28px 70px rgba(43, 23, 62, 0.2);
+  margin: 0;
+  overflow: hidden;
+  transform: rotate(1.5deg);
+}
+
+.vaquinha-story__image img {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.vaquinha-story__numbers {
+  background: #2b173e;
+  color: #fff8e9;
+  padding-bottom: 78px;
+  padding-top: 78px;
+}
+
+.vaquinha-story__numbers-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.vaquinha-story__number-card {
+  border-left: 1px solid rgba(255, 248, 233, 0.25);
+  padding: 16px 28px;
+}
+
+.vaquinha-story__number-card--highlight {
+  border-left-color: #f2c35f;
+}
+
+.vaquinha-story__number {
+  color: #f2c35f;
+  display: block;
+  font-size: clamp(4.3rem, 8vw, 7.5rem);
+  font-weight: 800;
+  letter-spacing: -0.08em;
+  line-height: 0.84;
+  margin-bottom: 18px;
+}
+
+.vaquinha-story__number-card h2 {
+  color: #fff8e9;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  margin-bottom: 9px;
+}
+
+.vaquinha-story__number-card p {
+  color: rgba(255, 248, 233, 0.74);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.vaquinha-story__chapter {
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+}
+
+.vaquinha-story__quote {
+  align-self: stretch;
+  background: linear-gradient(145deg, #f6ce78, #e5a942);
+  box-shadow: 0 22px 45px rgba(113, 65, 17, 0.18);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(32px, 5vw, 58px);
+}
+
+.vaquinha-story__quote span {
+  color: rgba(43, 23, 62, 0.55);
+  font-family: Georgia, serif;
+  font-size: 5rem;
+  line-height: 0.55;
+}
+
+.vaquinha-story__quote p {
+  font-size: clamp(2rem, 4.1vw, 3.3rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+  margin: 18px 0;
+}
+
+.vaquinha-story__quote small {
+  color: rgba(43, 23, 62, 0.8);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.vaquinha-story__future {
+  background: linear-gradient(135deg, #4b2d6b, #1d102e);
+  color: #fff8e9;
+  text-align: center;
+}
+
+.vaquinha-story__future-content {
+  max-width: 760px;
+  padding-bottom: 108px;
+  padding-top: 108px;
+}
+
+.vaquinha-story__future h2 {
+  color: #fff8e9;
+  margin-bottom: 18px;
+}
+
+.vaquinha-story__future p:not(.vaquinha-story__eyebrow) {
+  color: #fff8e9;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.55;
+  margin: 0 auto 32px;
+  max-width: 650px;
+}
+
+.vaquinha-story__back-link {
+  border: 2px solid #f2c35f;
+  border-radius: 999px;
+  color: #fff8e9;
+  display: inline-block;
+  font-weight: 800;
+  padding: 13px 24px;
+  text-decoration: none;
+}
+
+.vaquinha-story__back-link:hover {
+  background: #f2c35f;
+  color: #2b173e;
+  text-decoration: none;
+}
+
+.vaquinha-story__back-link:focus-visible {
+  outline: 3px solid #fff8e9;
+  outline-offset: 4px;
+}
+
+@media (max-width: 767px) {
+  .vaquinha-story__hero {
+    background-position: 57% center;
+    min-height: 500px;
+  }
+
+  .vaquinha-story__hero-content {
+    padding-bottom: 68px;
+    padding-top: 68px;
+  }
+
+  .vaquinha-story__opening,
+  .vaquinha-story__chapter {
+    display: block;
+    padding-bottom: 64px;
+    padding-top: 64px;
+  }
+
+  .vaquinha-story__image {
+    margin-top: 38px;
+    transform: none;
+  }
+
+  .vaquinha-story__numbers {
+    padding-bottom: 44px;
+    padding-top: 44px;
+  }
+
+  .vaquinha-story__numbers-grid {
+    gap: 0;
+    grid-template-columns: 1fr;
+  }
+
+  .vaquinha-story__number-card {
+    border-bottom: 1px solid rgba(255, 248, 233, 0.2);
+    border-left: 0;
+    padding: 26px 8px;
+  }
+
+  .vaquinha-story__number-card:last-child {
+    border-bottom: 0;
+  }
+
+  .vaquinha-story__quote {
+    margin-top: 36px;
+  }
+
+  .vaquinha-story__future-content {
+    padding-bottom: 72px;
+    padding-top: 72px;
+  }
+}

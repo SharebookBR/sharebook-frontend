@@ -6,8 +6,8 @@ import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-a
 describe('HomeComponent campaign analytics', () => {
   const campaignParams = {
     placement: 'home_hero',
-    campaign: 'livros_em_movimento',
-    variant: 'editorial_warm'
+    campaign: 'vaquinha_um_livro_virou_treze',
+    variant: 'celebration_violet_gold'
   };
   let analytics: jasmine.SpyObj<GoogleAnalyticsService>;
 

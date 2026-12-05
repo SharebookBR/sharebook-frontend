@@ -10,22 +10,20 @@
 .hero--campaign {
   background: linear-gradient(
     90deg,
-    #593325 0,
-    #a27a5f max(0px, calc(50% - 760px)),
-    #e9dfd5 max(0px, calc(50% - 640px)),
-    #e9dfd5 calc(50% + 640px),
-    #a27a5f calc(50% + 760px),
-    #593325 100%
+    #160d2a 0,
+    #382452 max(0px, calc(50% - 760px)),
+    #382452 calc(50% + 760px),
+    #160d2a 100%
   );
-  color: #49332b;
+  color: #fff7e8;
   isolation: isolate;
   padding: 0;
 }
 
 .hero--campaign::before {
   background-image:
-    radial-gradient(rgba(73, 51, 43, 0.2) 0.65px, transparent 0.9px),
-    radial-gradient(rgba(255, 248, 238, 0.3) 0.7px, transparent 1px);
+    radial-gradient(rgba(238, 182, 79, 0.22) 0.65px, transparent 0.9px),
+    radial-gradient(rgba(255, 247, 232, 0.18) 0.7px, transparent 1px);
   background-position: 0 0, 4px 5px;
   background-size: 9px 9px, 13px 13px;
   content: '';
@@ -47,16 +45,16 @@
 
 .campaign-banner {
   display: grid;
-  grid-template-columns: minmax(0, 55fr) minmax(360px, 45fr);
-  min-height: 408px;
+  grid-template-columns: minmax(0, 57fr) minmax(360px, 43fr);
+  min-height: 370px;
   overflow: hidden;
   text-align: left;
 }
 
 .campaign-banner__media {
-  background: #f3e9dc;
+  background: #1e102e;
   margin: 0;
-  min-height: 408px;
+  min-height: 370px;
 }
 
 .campaign-banner__media img {
@@ -70,42 +68,52 @@
 .campaign-banner__content {
   align-items: flex-start;
   align-self: stretch;
-  background-color: #e9dfd5;
+  background-color: #382452;
   background-image:
-    radial-gradient(rgba(73, 51, 43, 0.12) 0.65px, transparent 0.9px),
-    radial-gradient(rgba(255, 250, 242, 0.35) 0.7px, transparent 1px),
-    linear-gradient(145deg, #f4e9dd 0%, #e9dfd5 100%);
+    radial-gradient(rgba(238, 182, 79, 0.2) 0.65px, transparent 0.9px),
+    radial-gradient(rgba(255, 247, 232, 0.12) 0.7px, transparent 1px),
+    linear-gradient(145deg, #462b67 0%, #241438 100%);
   background-position: 0 0, 4px 5px, 0 0;
   background-size: 9px 9px, 13px 13px, auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
   max-width: 510px;
-  padding: 46px clamp(32px, 5vw, 76px) 52px;
+  padding: 38px clamp(32px, 5vw, 70px) 42px;
+}
+
+.campaign-banner__eyebrow {
+  color: #f7c461;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  margin: 0 0 12px;
+  text-transform: uppercase;
 }
 
 .campaign-banner__title {
-  color: #49332b;
-  font-size: clamp(2.15rem, 3.4vw, 3.3rem);
-  font-weight: 700;
+  color: #fff7e8;
+  font-size: clamp(2.1rem, 3.3vw, 3.15rem);
+  font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.02;
-  margin: 0 0 18px;
+  margin: 0 0 10px;
 }
 
-.campaign-banner__subtitle {
-  color: #49332b;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 0 0 9px;
+.campaign-banner__thanks {
+  color: #f7c461;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin: 0 0 15px;
 }
 
 .campaign-banner__copy {
-  color: #62473a;
+  color: #fff7e8;
   font-size: 1rem;
   line-height: 1.5;
-  margin: 0 0 23px;
+  margin: 0 0 22px;
   max-width: 360px;
 }
 
@@ -114,10 +122,10 @@
 }
 
 .campaign-banner__button {
-  background: linear-gradient(135deg, #96301f 0%, #bc4f28 100%) !important;
+  background: linear-gradient(135deg, #f6c65f 0%, #db9533 100%) !important;
   border-radius: 999px !important;
   box-shadow: none !important;
-  color: #fff !important;
+  color: #2b173e !important;
   font-weight: 700;
   letter-spacing: 0.01em;
   min-height: 50px !important;
@@ -133,7 +141,7 @@
 }
 
 .campaign-banner__button:focus-visible {
-  outline: 3px solid #49332b;
+  outline: 3px solid #fff7e8;
   outline-offset: 4px;
 }
 
@@ -148,29 +156,42 @@
   }
 
   .campaign-banner__media {
-    aspect-ratio: 16 / 9;
+    display: none;
     min-height: 0;
   }
 
   .campaign-banner__content {
     align-items: center;
+    background-image:
+      linear-gradient(90deg, rgba(24, 13, 43, 0.9), rgba(58, 35, 86, 0.78)),
+      url('../../../assets/img/campaign/vaquinha-um-livro-virou-treze.jpg');
+    background-position: center, center;
+    background-size: cover, cover;
     max-width: none;
-    padding: 30px 24px 42px;
+    min-height: 300px;
+    padding: 27px 24px 30px;
     text-align: center;
   }
 
-  .campaign-banner__title {
-    font-size: clamp(2.1rem, 10vw, 2.65rem);
-    margin-bottom: 14px;
+  .campaign-banner__eyebrow {
+    font-size: 0.9rem;
+    margin-bottom: 8px;
   }
 
-  .campaign-banner__subtitle {
-    font-size: 1.08rem;
+  .campaign-banner__title {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+    margin-bottom: 7px;
+  }
+
+  .campaign-banner__thanks {
+    font-size: 0.92rem;
+    margin-bottom: 11px;
   }
 
   .campaign-banner__copy {
-    font-size: 0.96rem;
-    margin-bottom: 21px;
+    font-size: 0.93rem;
+    line-height: 1.4;
+    margin-bottom: 18px;
   }
 
   .campaign-banner__actions,
