@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, Inject, OnInit, ChangeDetectionStrategy, PLATFORM_ID } from '@angular/core';
 import { BrowserStorageService } from '../../core/services/platform/browser-storage.service';
 
 @Component({
@@ -16,24 +17,24 @@ export class CookieConsentComponent implements OnInit {
     accept: 'Quero continuar',
     close: 'Fechar',
   };
-  public consentHide: any;
+  // SSR must not render this browser-only preference before localStorage is available.
+  public consentHide = true;
 
-  constructor(private _browserStorage: BrowserStorageService) {
-    const status = this._browserStorage.getItem('cookieconsent_status');
-    this.consentHide = status == null ? false : status;
+  constructor(
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    private readonly browserStorage: BrowserStorageService,
+  ) {}
+
+  ngOnInit() {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    this.consentHide = this.browserStorage.getItem('cookieconsent_status') === 'true';
   }
 
-  ngOnInit() {}
-
-  public consentUser(decision) {
-    switch (decision) {
-      case true:
-        this._browserStorage.setItem('cookieconsent_status', 'true');
-        this.consentHide = true;
-        break;
-      default:
-        this.consentHide = true;
-        break;
-    }
+  public consentUser(): void {
+    this.browserStorage.setItem('cookieconsent_status', 'true');
+    this.consentHide = true;
   }
 }
