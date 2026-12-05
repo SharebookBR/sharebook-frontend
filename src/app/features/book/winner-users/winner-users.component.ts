@@ -21,7 +21,7 @@ export class WinnerUsersComponent implements OnInit, OnDestroy {
   @Input() bookSlug;
 
   isLoading: Boolean;
-  winnerUsers: (UserInfo | null)[] = [];
+  winnerUsers: UserInfo[] = [];
   donorInfo: UserInfo | null;
   bookInfo: Book;
 
@@ -53,7 +53,7 @@ export class WinnerUsersComponent implements OnInit, OnDestroy {
       .subscribe(
         (resp: UserInfoBook) => {
           this.isLoading = false;
-          this.winnerUsers[0] = !!resp.winner ? resp.winner : null;
+          this.winnerUsers = resp.winners || [];
           this.donorInfo = !!resp.donor ? resp.donor : null;
         },
         error => {

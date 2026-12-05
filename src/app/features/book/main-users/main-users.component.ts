@@ -48,8 +48,7 @@ export class MainUsersComponent implements OnInit, OnDestroy {
         (resp) => {
           this.isLoading = false;
           const emptyUserInfo = new UserInfo();
-          this.mainUsers[0] = !!resp.donor ? resp.donor : emptyUserInfo;
-          this.mainUsers[1] = !!resp.winner ? resp.winner : emptyUserInfo;
+          this.mainUsers = [!!resp.donor ? resp.donor : emptyUserInfo, ...(resp.winners || [])];
         },
         (_error) => {
           this.isLoading = false;

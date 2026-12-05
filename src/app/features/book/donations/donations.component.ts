@@ -366,7 +366,10 @@ export class DonationsComponent implements OnInit, OnDestroy {
       details.push({ label: 'Downloads', value: book.downloadCount || 0 });
     } else {
       if (this.canShowWinner(book)) {
-        details.push({ label: 'Pessoa escolhida', value: book.winner || '-' });
+        details.push({
+          label: this.getWinnerLabel(book),
+          value: book.winner || '-',
+        });
       }
 
       if (!this.isPreLaunch(book) && !this.canShowRequestLimit(book)) {
@@ -452,8 +455,8 @@ export class DonationsComponent implements OnInit, OnDestroy {
     if (this.canShowWinner(book)) {
       actions.push({
         id: 'ShowWinnerInfo',
-        label: 'Ver pessoa escolhida',
-        icon: 'person',
+        label: this.getWinnerActionLabel(book),
+        icon: this.hasMultipleWinners(book) ? 'group' : 'person',
         variant: 'ghost',
         appearance: 'stroked',
       });
@@ -505,6 +508,7 @@ export class DonationsComponent implements OnInit, OnDestroy {
 
   public canTrack(book: MyDonation): boolean {
     return !this.isEbook(book) &&
+      !this.hasMultipleWinners(book) &&
       (book.status === BookDonationStatus.WAITING_SEND || book.status === BookDonationStatus.SENT);
   }
 
@@ -516,7 +520,22 @@ export class DonationsComponent implements OnInit, OnDestroy {
   }
 
   public canCancel(book: MyDonation): boolean {
-    return book.status !== BookDonationStatus.RECEIVED && book.status !== BookDonationStatus.CANCELED;
+    return !this.hasMultipleWinners(book) &&
+      book.status !== BookDonationStatus.RECEIVED && book.status !== BookDonationStatus.CANCELED;
+  }
+
+  public hasMultipleWinners(book: MyDonation): boolean {
+    return (book.winnerCount || 0) > 1;
+  }
+
+  public getWinnerLabel(book: MyDonation): string {
+    return this.hasMultipleWinners(book) ? 'Pessoas ganhadoras' : 'Pessoa escolhida';
+  }
+
+  public getWinnerActionLabel(book: MyDonation): string {
+    return this.hasMultipleWinners(book)
+      ? `Gerenciar ${book.winnerCount} pessoas ganhadoras`
+      : 'Ver pessoa escolhida';
   }
 
   public canPrimaryAction(book: MyDonation): boolean {

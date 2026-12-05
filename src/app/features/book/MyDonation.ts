@@ -4,6 +4,7 @@ export class MyDonation {
   author: string;
   downloadCount: number;
   winner: string;
+  winnerCount: number;
   donor: string;
   adminNotes: string;
   phoneDonor: string;

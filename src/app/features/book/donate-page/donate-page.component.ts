@@ -222,7 +222,7 @@ export class DonatePageComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(takeUntil(this._destroySubscribes$))
       .subscribe(resp => {
         this.donorFirstName = this.getFirstName(resp.donor?.name || this.book.donor?.displayName);
-        this.selectedWinner = resp.winner;
+        this.selectedWinner = resp.winners?.[0];
       });
   }
 

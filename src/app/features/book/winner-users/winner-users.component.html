@@ -10,7 +10,7 @@
     <em class="fa fa-spinner fa-spin"></em> Aguarde...
   </div>
 
-  @if (winnerUsers.length > 0 && winnerUsers[0]; as winnerUser) {
+  @for (winnerUser of winnerUsers; track winnerUser) {
     <div class="winner-card">
       <p class="card-text card-text--book"><strong>Livro:</strong> {{ bookTitle }}</p>
       <p class="card-text"><strong>Nome:</strong> {{ winnerUser.name }}</p>

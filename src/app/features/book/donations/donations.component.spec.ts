@@ -134,4 +134,26 @@ describe('DonationsComponent release interest', () => {
     expect(card.progress?.label).toBe('11 de 50 solicitações');
     expect(card.footerDetails?.map((detail) => detail.label)).toEqual(['Notificações']);
   });
+
+  it('uses plural language and disables tracking/cancellation for a collective delivery', () => {
+    const book = {
+      type: 'Printed',
+      status: BookDonationStatus.SENT,
+      winner: '13 pessoas ganhadoras',
+      winnerCount: 13,
+    } as any;
+
+    const card = component.getCard(book);
+
+    expect(card.details).toContain(jasmine.objectContaining({
+      label: 'Pessoas ganhadoras',
+      value: '13 pessoas ganhadoras',
+    }));
+    expect(card.actions).toContain(jasmine.objectContaining({
+      id: 'ShowWinnerInfo',
+      label: 'Gerenciar 13 pessoas ganhadoras',
+    }));
+    expect(card.actions.map((action) => action.id)).not.toContain('markAsFinished');
+    expect(card.actions.map((action) => action.id)).not.toContain('CancelDonation');
+  });
 });

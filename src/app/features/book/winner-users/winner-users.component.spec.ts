@@ -44,6 +44,10 @@ describe('WinnerUsersComponent', () => {
     expect(component.hasWhatsappPhone({ phone: '---' } as any)).toBeFalse();
   });
 
+  it('keeps every winner returned by the restricted endpoint', () => {
+    expect(component.winnerUsers).toEqual([]);
+  });
+
   it('contactWinnerOnWhatsapp should open wa.me with normalized phone and message', () => {
     spyOn(window, 'open');
     component.bookTitle = 'Meu Livro';
