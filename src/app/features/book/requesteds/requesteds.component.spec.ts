@@ -8,11 +8,13 @@ import { ToastrService } from 'ngx-toastr';
 import { RequestedsComponent } from './requesteds.component';
 import { BookService } from 'src/app/features/book/services/book.service';
 import { DonorModalComponent } from '../donor-modal/donor-modal.component';
+import { Router } from '@angular/router';
 
 describe('RequestedsComponent', () => {
   let component: RequestedsComponent;
   let fixture: ComponentFixture<RequestedsComponent>;
   let dialog: MatDialog;
+  const routerMock = { navigate: jasmine.createSpy('navigate') };
 
   const bookServiceMock = {
     getRequestedBooks: () => of({ items: [] }),
@@ -33,6 +35,7 @@ describe('RequestedsComponent', () => {
       providers: [
         { provide: BookService, useValue: bookServiceMock },
         { provide: ToastrService, useValue: toastrMock },
+        { provide: Router, useValue: routerMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -65,6 +68,24 @@ describe('RequestedsComponent', () => {
 
     expect(component.getTrackingNumber(donatedItem)).toBe('BR123456789');
     expect(component.getTrackingNumber(pendingItem)).toBeNull();
+  });
+
+  it('should not expose logistics actions for an extra donated request', () => {
+    const extraWinner = { status: 'DonatedExtra', bookStatus: 'Received', trackingNumber: 'BR123456789' } as any;
+
+    expect(component.isDonated(extraWinner.status)).toBeTrue();
+    expect(component.getTrackingNumber(extraWinner)).toBeNull();
+    expect(component.showLogistics(extraWinner)).toBeFalse();
+    expect(component.canTalkToDonor(extraWinner)).toBeFalse();
+    expect(component.canMarkAsReceived(extraWinner)).toBeFalse();
+  });
+
+  it('should route an extra winner to contact the administration', () => {
+    component.contactAdministration({ title: 'Livro X' } as any);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/contact-us'], {
+      queryParams: { message: 'Ganhei "Livro X" pela entrega especial e preciso de ajuda.' }
+    });
   });
 
   it('should return null when donated request has empty tracking number', () => {

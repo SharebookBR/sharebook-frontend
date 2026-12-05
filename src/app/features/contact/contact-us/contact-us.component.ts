@@ -7,6 +7,7 @@ import * as AppConst from 'src/app/core/utils/app.const';
 import { ContactUsService } from 'src/app/features/contact/services/contact-us.service';
 import { ToastrService } from 'ngx-toastr';
 import { SeoService } from 'src/app/core/services/seo/seo.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
     selector: 'app-contact-us',
@@ -27,13 +28,17 @@ export class ContactUsComponent implements OnInit, OnDestroy {
     private _formBuilder: UntypedFormBuilder,
     private _scContactUs: ContactUsService,
     private _toastr: ToastrService,
-    private _seo: SeoService
+    private _seo: SeoService,
+    private _route: ActivatedRoute
   ) {
     this.createFormGroup();
   }
 
   ngOnInit() {
-    // TODO: receber mensagem por query string, pra integrar com outras pages.
+    const message = this._route.snapshot.queryParamMap.get('message');
+    if (message) {
+      this.formGroup.patchValue({ message });
+    }
     this._seo.generateTags({
       title: 'Fale Conosco',
       description:

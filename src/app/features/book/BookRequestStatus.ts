@@ -1,5 +1,6 @@
 export enum BookRequestStatus {
   DONATED = 'Donated',
+  DONATED_EXTRA = 'DonatedExtra',
   REFUSED = 'Denied',
   AWAITING_ACTION = 'WaitingAction',
   CANCELED = 'Canceled',
@@ -9,6 +10,7 @@ export enum BookRequestStatus {
 export function getStatusDescription(RequestStatus): string {
   switch (RequestStatus) {
     case BookRequestStatus.DONATED:
+    case BookRequestStatus.DONATED_EXTRA:
       return 'Doado';
     case BookRequestStatus.REFUSED:
       return 'Não foi dessa vez';

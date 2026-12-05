@@ -60,7 +60,7 @@
                   <span class="meta-value">{{ getLogisticsLabel(element) }}</span>
                 </div>
               }
-              @if (isDonated(element.status)) {
+              @if (showLogistics(element)) {
                 <div class="meta-line">
                   <span class="meta-label">Rastreio:</span>
                   <span class="meta-value">{{ getTrackingNumber(element) || 'Rastreio indisponível' }}</span>
@@ -75,6 +75,15 @@
                   (action)="onCustomActionColum('verDoador', element)"
                   >
                   Falar com pessoa doadora
+                </app-action-button>
+              }
+              @if (isExtraDonation(element.status)) {
+                <app-action-button
+                  variant="primary"
+                  icon="support_agent"
+                  (action)="contactAdministration(element)"
+                  >
+                  Falar com a administração
                 </app-action-button>
               }
               @if (getTrackingNumber(element)) {

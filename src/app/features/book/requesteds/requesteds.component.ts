@@ -4,6 +4,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import { takeUntil, finalize, catchError } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
+import { Router } from '@angular/router';
 
 import { ConfirmationDialogComponent } from 'src/app/core/directives/confirmation-dialog/confirmation-dialog.component';
 import { MyRequestItem } from 'src/app/features/book/MyRequestItem';
@@ -35,6 +36,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   constructor(
     private _bookService: BookService,
     private _toastr: ToastrService,
+    private _router: Router,
     public dialog: MatDialog,
     private _seo: SeoService
   ) {}
@@ -70,11 +72,19 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public isDonated(status: string): boolean {
+    return status === BookRequestStatus.DONATED || status === BookRequestStatus.DONATED_EXTRA;
+  }
+
+  public isExtraDonation(status: string): boolean {
+    return status === BookRequestStatus.DONATED_EXTRA;
+  }
+
+  private isOriginalDonation(status: string): boolean {
     return status === BookRequestStatus.DONATED;
   }
 
   public getTrackingNumber(item: MyRequestItem): string | null {
-    if (!this.isDonated(item.status)) {
+    if (!this.isOriginalDonation(item.status)) {
       return null;
     }
 
@@ -83,7 +93,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public showLogistics(item: MyRequestItem): boolean {
-    return item.status === BookRequestStatus.DONATED;
+    return this.isOriginalDonation(item.status);
   }
 
   public getLogisticsLabel(item: MyRequestItem): string {
@@ -106,6 +116,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   public getStatusBadgeBackgroundColor(status) {
     switch (status) {
       case BookRequestStatus.DONATED:
+      case BookRequestStatus.DONATED_EXTRA:
         return '#28a745'; // success
       case BookRequestStatus.REFUSED:
         return '#f8bfd2'; // soft pink
@@ -121,6 +132,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   public getStatusBadgeTextColor(status) {
     switch (status) {
       case BookRequestStatus.DONATED:
+      case BookRequestStatus.DONATED_EXTRA:
         return '#fff';
       case BookRequestStatus.REFUSED:
         return '#7a284b';
@@ -203,11 +215,19 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public canTalkToDonor(param: MyRequestItem): boolean {
-    return param.status === BookRequestStatus.DONATED;
+    return this.isOriginalDonation(param.status);
   }
 
   public canMarkAsReceived(param: MyRequestItem): boolean {
-    return this.isDonated(param.status) && (param.bookStatus || '').toLowerCase() !== 'received';
+    return this.isOriginalDonation(param.status) && (param.bookStatus || '').toLowerCase() !== 'received';
+  }
+
+  public contactAdministration(param: MyRequestItem): void {
+    this._router.navigate(['/contact-us'], {
+      queryParams: {
+        message: `Ganhei "${param.title}" pela entrega especial e preciso de ajuda.`
+      }
+    });
   }
 
   public copyTrackingCode(param: MyRequestItem): void {
@@ -259,7 +279,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public get wonCount(): number {
-    return this.allRequestedBooks.filter(x => x.status === BookRequestStatus.DONATED).length;
+    return this.allRequestedBooks.filter(x => this.isDonated(x.status)).length;
   }
 
   public get finishedCount(): number {
@@ -285,7 +305,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
       case 'awaiting':
         return request.status === BookRequestStatus.AWAITING_ACTION;
       case 'won':
-        return request.status === BookRequestStatus.DONATED;
+        return this.isDonated(request.status);
       case 'finished':
         return request.status === BookRequestStatus.REFUSED || request.status === BookRequestStatus.CANCELED;
       default:
