@@ -1,13 +1,14 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators, UntypedFormControl } from '@angular/forms';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { of, Subject } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
 
 import * as AppConst from 'src/app/core/utils/app.const';
 import { ContactUsService } from 'src/app/features/contact/services/contact-us.service';
 import { ToastrService } from 'ngx-toastr';
 import { SeoService } from 'src/app/core/services/seo/seo.service';
 import { ActivatedRoute } from '@angular/router';
+import { UserService } from 'src/app/core/services/user/user.service';
 
 @Component({
     selector: 'app-contact-us',
@@ -29,7 +30,8 @@ export class ContactUsComponent implements OnInit, OnDestroy {
     private _scContactUs: ContactUsService,
     private _toastr: ToastrService,
     private _seo: SeoService,
-    private _route: ActivatedRoute
+    private _route: ActivatedRoute,
+    private _scUser: UserService
   ) {
     this.createFormGroup();
   }
@@ -39,6 +41,7 @@ export class ContactUsComponent implements OnInit, OnDestroy {
     if (message) {
       this.formGroup.patchValue({ message });
     }
+    this.fillLoggedUserData();
     this._seo.generateTags({
       title: 'Fale Conosco',
       description:
@@ -47,6 +50,29 @@ export class ContactUsComponent implements OnInit, OnDestroy {
         'Se você conhece alguém, não hesite em entrar em contato. Obrigado.',
       slug: 'fale-conosco'
     });
+  }
+
+  private fillLoggedUserData() {
+    if (!this._scUser.getLoggedUserFromLocalStorage()) {
+      return;
+    }
+
+    this._scUser.getUserData()
+      .pipe(
+        takeUntil(this._destroySubscribes$),
+        catchError(() => of(null))
+      )
+      .subscribe(userInfo => {
+        if (!userInfo) {
+          return;
+        }
+
+        this.formGroup.patchValue({
+          name: userInfo.name || '',
+          email: userInfo.email || '',
+          phone: userInfo.phone || ''
+        });
+      });
   }
 
   createFormGroup() {
