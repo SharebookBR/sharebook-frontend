@@ -88,6 +88,27 @@ describe('RegisterComponent', () => {
     expect(confirmPassword.hasError('MatchPassword')).toBeFalsy();
   });
 
+  it('does not leave the hidden responsible e-mail blocking an adult registration', () => {
+    const age = component.formGroup.controls['age'];
+    const parentEmail = component.formGroup.controls['parentEmail'];
+
+    expect(parentEmail.disabled).toBeTrue();
+
+    age.setValue(10);
+    expect(parentEmail.enabled).toBeTrue();
+
+    age.setValue(30);
+    expect(parentEmail.disabled).toBeTrue();
+  });
+
+  it('explains which fields still need attention instead of leaving the submit button inert', () => {
+    component.registerUser();
+    fixture.detectChanges();
+
+    expect(component.attemptedSubmit).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Confira: nome, idade');
+  });
+
   it('postalCode with invalid value', () => {
     spyOn(addressService, 'getAddressByPostalCode').and.returnValue(
       of({ erro: true }).pipe(map((data) => addressService.convertResponseToAddress(data)))

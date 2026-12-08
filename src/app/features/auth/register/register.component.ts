@@ -30,6 +30,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   address = new Address();
   isGettingAddress: boolean;
   isMinor = false;
+  attemptedSubmit = false;
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -46,7 +47,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       {
         name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
         age: ['', [Validators.required, Validators.max(100), Validators.min(8)]],
-        parentEmail: ['', [Validators.required, Validators.pattern(AppConst.emailPattern)]],
+        parentEmail: [{ value: '', disabled: true }, [Validators.required, Validators.pattern(AppConst.emailPattern)]],
         email: ['', [Validators.required, Validators.pattern(AppConst.emailPattern)]],
         password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(32)]],
         confirmPassword: ['', [Validators.required]],
@@ -76,14 +77,20 @@ export class RegisterComponent implements OnInit, OnDestroy {
         this.formGroup.controls['parentEmail'].enable();
       } else {
         this.isMinor = false;
+        this.formGroup.controls['parentEmail'].reset();
         this.formGroup.controls['parentEmail'].disable();
       }
     });
   }
 
   registerUser() {
-    if (this.formGroup.valid) {
-      this._scUser
+    if (this.formGroup.invalid) {
+      this.attemptedSubmit = true;
+      this.formGroup.markAllAsTouched();
+      return;
+    }
+
+    this._scUser
         .register(this.formGroup.value)
         .pipe(takeUntil(this._destroySubscribes$))
         .subscribe(
@@ -109,7 +116,33 @@ export class RegisterComponent implements OnInit, OnDestroy {
             this._toastr.error(error);
           }
         );
-    }
+  }
+
+  get invalidFieldNames(): string[] {
+    const labels: Record<string, string> = {
+      name: 'nome',
+      age: 'idade',
+      parentEmail: 'e-mail do responsável',
+      email: 'e-mail',
+      password: 'senha',
+      confirmPassword: 'confirmação de senha',
+      phone: 'telefone',
+      postalCode: 'CEP',
+      street: 'logradouro',
+      number: 'número',
+      neighborhood: 'bairro',
+      city: 'cidade',
+      state: 'estado',
+      country: 'país',
+      recaptchaReactive: 'reCAPTCHA',
+    };
+
+    return Object.entries(labels)
+      .filter(([name]) => {
+        const control = this.formGroup.controls[name];
+        return control.enabled && control.invalid;
+      })
+      .map(([, label]) => label);
   }
 
   getAddressByPostalCode(postalCode: string) {

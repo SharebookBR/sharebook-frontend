@@ -378,12 +378,16 @@
 
       <div class="form-group col-md-6 offset-md-3">
         <div class="text-center">
+          @if (attemptedSubmit && formGroup.invalid) {
+            <p class="registration-form__validation" role="alert">
+              Confira: {{ invalidFieldNames.join(', ') }}.
+            </p>
+          }
           <button
             type="submit"
             mat-flat-button
             color="primary"
             style="padding-left: 50px; padding-right: 50px"
-            [disabled]="!formGroup.valid"
             >
             Criar conta e continuar
           </button>

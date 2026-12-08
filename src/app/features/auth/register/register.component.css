@@ -29,6 +29,13 @@
   max-width: 100%;
 }
 
+.registration-form__validation {
+  margin: 12px 0 0;
+  color: #b3261e;
+  font-size: 14px;
+  text-align: center;
+}
+
 form i.fa {
   position: absolute;
   top: 8px;
