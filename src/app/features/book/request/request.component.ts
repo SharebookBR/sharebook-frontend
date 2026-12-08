@@ -37,6 +37,9 @@ export class RequestComponent implements OnInit, OnDestroy {
 
   state = 'loading'; // loading, form, error
   lastError: string;
+  emailConfirmationRequired = false;
+  isResendingEmailConfirmation = false;
+  emailConfirmationMessage = '';
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -111,17 +114,54 @@ export class RequestComponent implements OnInit, OnDestroy {
           }
         },
         error => {
+          const message = this.getApiErrorMessage(error, 'Não foi possível concluir sua solicitação agora.');
           this._ga.sendEvent('book_request_error', {
             book_id: this.bookId,
             book_title: this.bookTitle,
             book_slug: this.bookSlug,
-            error: error
+            error: message
           });
-          this.lastError = error;
+          this.lastError = message;
+          this.emailConfirmationRequired = message === 'Confirme seu e-mail antes de solicitar um livro.';
+          this.emailConfirmationMessage = this.emailConfirmationRequired ? message : '';
           this.state = 'request-error';
           this.modalTitle = 'Desculpa o incoveniente. Tivemos algum erro.';
         }
       );
+  }
+
+  resendEmailConfirmation() {
+    this.isResendingEmailConfirmation = true;
+    this._scUser
+      .resendEmailConfirmation()
+      .pipe(takeUntil(this._destroySubscribes$))
+      .subscribe({
+        next: (response) => {
+          this.emailConfirmationMessage = response?.successMessage || 'Enviamos um novo link para o seu e-mail.';
+          this._toastr.success(this.emailConfirmationMessage);
+          this.isResendingEmailConfirmation = false;
+        },
+        error: () => {
+          this._toastr.error('Não foi possível enviar um novo link agora. Tente novamente em alguns minutos.');
+          this.isResendingEmailConfirmation = false;
+        }
+      });
+  }
+
+  private getApiErrorMessage(error: any, fallback: string): string {
+    if (Array.isArray(error)) {
+      return error.join(' ') || fallback;
+    }
+
+    if (Array.isArray(error?.error?.messages)) {
+      return error.error.messages.join(' ') || fallback;
+    }
+
+    if (Array.isArray(error?.messages)) {
+      return error.messages.join(' ') || fallback;
+    }
+
+    return error?.message || fallback;
   }
 
   updateAddress() {

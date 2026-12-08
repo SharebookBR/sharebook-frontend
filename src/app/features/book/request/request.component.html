@@ -16,6 +16,18 @@
       <div class="alert alert-danger" role="alert">
         {{ lastError }}
       </div>
+      @if (emailConfirmationRequired) {
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          (click)="resendEmailConfirmation()"
+          [disabled]="isResendingEmailConfirmation"
+          >{{ isResendingEmailConfirmation ? 'Enviando...' : 'Enviar novo link de confirmação' }}</button>
+        @if (emailConfirmationMessage !== lastError) {
+          <p class="text-muted mt-3 mb-0">{{ emailConfirmationMessage }}</p>
+        }
+      }
     </div>
   }
 

@@ -5,6 +5,7 @@ import { BookService } from 'src/app/features/book/services/book.service';
 import { UserService } from './../../../core/services/user/user.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
+import { ToastrService } from 'ngx-toastr';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -20,7 +21,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { FormComponent } from './form.component';
 
 import { AppConfigModule } from 'src/app/app-config.module';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
@@ -146,6 +147,21 @@ describe('FormComponent', () => {
     const getForm = fixture.debugElement.query(By.css('#formGroup'));
     expect(getForm.triggerEventHandler('submit', compiled)).toBeUndefined();
     expect(component.pageTitle).toBe('Obrigado por ajudar.');
+  });
+
+  it('explica a confirmação de e-mail quando a API bloqueia o cadastro', () => {
+    const confirmationMessage = 'Confirme seu e-mail antes de cadastrar um livro.';
+    const toastr = TestBed.inject(ToastrService);
+    spyOn(toastr, 'error');
+    spyOn(bookService, 'create').and.returnValue(throwError(() => [confirmationMessage]));
+
+    setFormValues(validForm);
+    component.isImageLoaded = true;
+    component.onAddBook();
+
+    expect(component.emailConfirmationRequired).toBeTrue();
+    expect(component.emailConfirmationMessage).toBe(confirmationMessage);
+    expect(toastr.error).toHaveBeenCalledWith(confirmationMessage);
   });
 });
 

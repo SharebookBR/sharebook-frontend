@@ -347,6 +347,21 @@
               <re-captcha formControlName="recaptchaReactive"></re-captcha>
             </div>
           }
+          @if (emailConfirmationRequired) {
+            <div class="form-group col-md-8">
+              <div class="alert alert-warning" role="alert">
+                <strong>Confirme seu e-mail para continuar.</strong>
+                <p class="mb-2">{{ emailConfirmationMessage }}</p>
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  type="button"
+                  (click)="resendEmailConfirmation()"
+                  [disabled]="isResendingEmailConfirmation"
+                  >{{ isResendingEmailConfirmation ? 'Enviando...' : 'Enviar novo link' }}</button>
+              </div>
+            </div>
+          }
           <div class="form-group col-md-8">
             <div class="text-center" [hidden]="isLoading">
               <button

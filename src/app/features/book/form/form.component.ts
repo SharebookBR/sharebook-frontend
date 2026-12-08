@@ -53,6 +53,9 @@ export class FormComponent implements OnInit, OnDestroy {
   isImageLoaded: Boolean = false;
   isPdfLoaded: Boolean = false;
   requiresCaptchaForCreation = false;
+  emailConfirmationRequired = false;
+  isResendingEmailConfirmation = false;
+  emailConfirmationMessage = '';
 
   src: string;
   pdfFileName: string = '';
@@ -355,8 +358,7 @@ export class FormComponent implements OnInit, OnDestroy {
               this.uploadProgress = 0;
             },
             error: (err) => {
-              const msg = err?.error?.messages?.join(' ') || err?.message || 'Erro ao enviar o livro digital. Tente novamente.';
-              this._toastr.error(msg);
+              this.handleCreationError(err, 'Erro ao enviar o livro digital. Tente novamente.');
               this.resetRecaptcha();
               this.isLoading = false;
               this.uploadProgress = 0;
@@ -368,8 +370,7 @@ export class FormComponent implements OnInit, OnDestroy {
           .pipe(
             takeUntil(this._destroySubscribes$),
             catchError((error) => {
-              const msg = error?.error?.messages?.join(' ') || error?.message || 'Erro ao cadastrar o livro. Tente novamente.';
-              this._toastr.error(msg);
+              this.handleCreationError(error, 'Erro ao cadastrar o livro. Tente novamente.');
               this.resetRecaptcha();
               this.isLoading = false;
               return of(null);
@@ -416,6 +417,47 @@ export class FormComponent implements OnInit, OnDestroy {
           }
         );
     }
+  }
+
+  resendEmailConfirmation() {
+    this.isResendingEmailConfirmation = true;
+    this._scUser
+      .resendEmailConfirmation()
+      .pipe(takeUntil(this._destroySubscribes$))
+      .subscribe({
+        next: (response) => {
+          this.emailConfirmationMessage = response?.successMessage || 'Enviamos um novo link para o seu e-mail.';
+          this._toastr.success(this.emailConfirmationMessage);
+          this.isResendingEmailConfirmation = false;
+        },
+        error: () => {
+          this._toastr.error('Não foi possível enviar um novo link agora. Tente novamente em alguns minutos.');
+          this.isResendingEmailConfirmation = false;
+        }
+      });
+  }
+
+  private handleCreationError(error: unknown, fallback: string) {
+    const message = this.getApiErrorMessage(error, fallback);
+    this.emailConfirmationRequired = message === 'Confirme seu e-mail antes de cadastrar um livro.';
+    this.emailConfirmationMessage = this.emailConfirmationRequired ? message : '';
+    this._toastr.error(message);
+  }
+
+  private getApiErrorMessage(error: any, fallback: string): string {
+    if (Array.isArray(error)) {
+      return error.join(' ') || fallback;
+    }
+
+    if (Array.isArray(error?.error?.messages)) {
+      return error.error.messages.join(' ') || fallback;
+    }
+
+    if (Array.isArray(error?.messages)) {
+      return error.messages.join(' ') || fallback;
+    }
+
+    return error?.message || fallback;
   }
 
   openCropDialog() {
