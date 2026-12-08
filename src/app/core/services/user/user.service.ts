@@ -70,11 +70,11 @@ export class UserService {
     });
   }
 
-  confirmEmail(token: string) {
-    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { token });
+  confirmEmail(email: string, code: string) {
+    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { email, code });
   }
 
-  resendEmailConfirmation(email: string) {
+  sendEmailConfirmationCode(email: string) {
     return this._http.post<any>(`${this.config.apiEndpoint}/Account/ResendEmailConfirmation`, { email });
   }
 

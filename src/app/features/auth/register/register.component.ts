@@ -87,7 +87,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
               this._ga.sendEvent('sign_up', { method: 'email' });
               const msg = data.successMessage
                 ? data.successMessage
-                : 'Cadastro realizado. Enviamos um link para confirmar seu e-mail.';
+                : 'Cadastro realizado. Envie um código para confirmar seu e-mail quando estiver pronto.';
               this._toastr.success(msg);
               this._router.navigate(['/confirmar-email'], {
                 state: { email: this.formGroup.controls['email'].value }

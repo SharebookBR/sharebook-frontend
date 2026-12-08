@@ -132,26 +132,7 @@ export class RequestComponent implements OnInit, OnDestroy {
 
   resendEmailConfirmation() {
     const email = this._scUser.getLoggedUserFromLocalStorage()?.email;
-    if (!email) {
-      this._router.navigate(['/confirmar-email']);
-      return;
-    }
-
-    this.isResendingEmailConfirmation = true;
-    this._scUser
-      .resendEmailConfirmation(email)
-      .pipe(takeUntil(this._destroySubscribes$))
-      .subscribe({
-        next: (response) => {
-          this.emailConfirmationMessage = response?.successMessage || 'Enviamos um novo link para o seu e-mail.';
-          this._toastr.success(this.emailConfirmationMessage);
-          this.isResendingEmailConfirmation = false;
-        },
-        error: () => {
-          this._toastr.error('Não foi possível enviar um novo link agora. Tente novamente em alguns minutos.');
-          this.isResendingEmailConfirmation = false;
-        }
-      });
+    this._router.navigate(['/confirmar-email'], { state: { email } });
   }
 
   private getApiErrorMessage(error: any, fallback: string): string {

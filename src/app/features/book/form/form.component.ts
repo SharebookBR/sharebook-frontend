@@ -4,7 +4,7 @@ import { FreightIncentiveDialogComponent } from './../freight-incentive-dialog/f
 import { CropImageDialogComponent } from '../crop-image-dialog/crop-image-dialog.component';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, BehaviorSubject, of } from 'rxjs';
 import { takeUntil, catchError } from 'rxjs/operators';
 
@@ -88,6 +88,7 @@ export class FormComponent implements OnInit, OnDestroy {
     private _scUser: UserService,
     private _formBuilder: UntypedFormBuilder,
     private _activatedRoute: ActivatedRoute,
+    private _router: Router,
     private _toastr: ToastrService,
     private _seo: SeoService,
     public dialog: MatDialog
@@ -421,26 +422,7 @@ export class FormComponent implements OnInit, OnDestroy {
 
   resendEmailConfirmation() {
     const email = this._scUser.getLoggedUserFromLocalStorage()?.email;
-    if (!email) {
-      this._toastr.info('Informe seu e-mail na tela de confirmação para enviar outro link.');
-      return;
-    }
-
-    this.isResendingEmailConfirmation = true;
-    this._scUser
-      .resendEmailConfirmation(email)
-      .pipe(takeUntil(this._destroySubscribes$))
-      .subscribe({
-        next: (response) => {
-          this.emailConfirmationMessage = response?.successMessage || 'Enviamos um novo link para o seu e-mail.';
-          this._toastr.success(this.emailConfirmationMessage);
-          this.isResendingEmailConfirmation = false;
-        },
-        error: () => {
-          this._toastr.error('Não foi possível enviar um novo link agora. Tente novamente em alguns minutos.');
-          this.isResendingEmailConfirmation = false;
-        }
-      });
+    this._router.navigate(['/confirmar-email'], { state: { email } });
   }
 
   private handleCreationError(error: unknown, fallback: string) {

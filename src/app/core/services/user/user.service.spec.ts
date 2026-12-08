@@ -121,6 +121,30 @@ describe('UserService', () => {
     }
   ));
 
+  it('sendEmailConfirmationCode: POSTs the chosen e-mail without a session', inject(
+    [HttpTestingController, UserService],
+    (httpMock: HttpTestingController, service: UserService) => {
+      service.sendEmailConfirmationCode('reader@example.com').subscribe();
+
+      const req = httpMock.expectOne(`${config.apiEndpoint}/Account/ResendEmailConfirmation`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ email: 'reader@example.com' });
+      req.flush({ success: true });
+    }
+  ));
+
+  it('confirmEmail: PUTs the e-mail and six-digit code', inject(
+    [HttpTestingController, UserService],
+    (httpMock: HttpTestingController, service: UserService) => {
+      service.confirmEmail('reader@example.com', '123456').subscribe();
+
+      const req = httpMock.expectOne(`${config.apiEndpoint}/Account/ConfirmEmail/`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ email: 'reader@example.com', code: '123456' });
+      req.flush({ success: true });
+    }
+  ));
+
   it('getProfile: GETs /account/profile', inject(
     [HttpTestingController, UserService],
     (httpMock: HttpTestingController, service: UserService) => {

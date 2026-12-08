@@ -14,30 +14,37 @@
     </li>
   </ol>
 
-  @if (state === 'loading') {
-    <section class="email-confirmation__card">
-      <mat-spinner class="email-confirmation__spinner"></mat-spinner>
-      <p>Confirmando seu e-mail…</p>
-    </section>
-  }
-
   @if (state === 'pending') {
     <section class="email-confirmation__card">
-      <h1>Quase lá — confira seu e-mail</h1>
+      <h1>Quase lá — confirme seu e-mail</h1>
       <p>{{ message }}</p>
-      <p class="email-confirmation__hint">Depois de confirmar, você entra e já pode doar ou pedir livros.</p>
+      <p class="email-confirmation__hint">Você decide quando receber o código. Depois de confirmar, entra e já pode doar ou pedir livros.</p>
 
       <label for="confirmation-email">Seu e-mail</label>
       <input id="confirmation-email" type="email" [formControl]="emailControl" autocomplete="email" placeholder="voce@exemplo.com">
       @if (emailControl.invalid && emailControl.touched) {
-        <small class="email-confirmation__error">Informe um e-mail válido para enviar outro link.</small>
-      }
-      @if (resendError) {
-        <small class="email-confirmation__error">{{ resendError }}</small>
+        <small class="email-confirmation__error">Informe um e-mail válido para receber o código.</small>
       }
 
-      <button mat-flat-button color="primary" type="button" (click)="resend()" [disabled]="isResending">
-        {{ isResending ? 'Enviando…' : 'Enviar outro link' }}
+      <button mat-flat-button color="primary" type="button" (click)="sendCode()" [disabled]="isSendingCode">
+        {{ isSendingCode ? 'Enviando…' : 'Enviar código por e-mail' }}
+      </button>
+
+      <div class="email-confirmation__code">
+        <label for="confirmation-code">Código de 6 dígitos</label>
+        <input id="confirmation-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [formControl]="codeControl" placeholder="000000">
+        <small class="email-confirmation__hint">O código vale por 10 minutos.</small>
+        @if (codeControl.invalid && codeControl.touched) {
+          <small class="email-confirmation__error">Digite os 6 dígitos enviados para seu e-mail.</small>
+        }
+      </div>
+
+      @if (error) {
+        <small class="email-confirmation__error">{{ error }}</small>
+      }
+
+      <button mat-button type="button" (click)="confirmCode()" [disabled]="isConfirmingCode">
+        {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar código' }}
       </button>
       <a mat-button routerLink="/login">Já confirmou? Entrar</a>
     </section>
@@ -51,13 +58,4 @@
     </section>
   }
 
-  @if (state === 'resent') {
-    <section class="email-confirmation__card">
-      <h1>Confira seu e-mail</h1>
-      <p>{{ message }}</p>
-      <p class="email-confirmation__hint">O link vale por 24 horas.</p>
-      <a mat-flat-button color="primary" routerLink="/login">Já confirmou? Entrar</a>
-      <button mat-button type="button" (click)="state = 'pending'">Precisa de outro link?</button>
-    </section>
-  }
 </main>

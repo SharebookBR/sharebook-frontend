@@ -71,6 +71,21 @@
   margin-top: 16px;
 }
 
+.email-confirmation__code {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #e0e0e0;
+}
+
+#confirmation-code {
+  max-width: 240px;
+  margin-right: auto;
+  margin-left: auto;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 8px;
+}
+
 .email-confirmation__card label {
   text-align: left;
   font-weight: 600;
