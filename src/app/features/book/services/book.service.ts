@@ -151,6 +151,12 @@ export class BookService {
     return this._http.post<any>(`${this.config.apiEndpoint}/book`, book);
   }
 
+  public requiresCaptchaForCreation() {
+    return this._http.get<{ required: boolean }>(
+      `${this.config.apiEndpoint}/book/RequiresCaptchaForCreation`
+    );
+  }
+
   public createWithProgress(book: Book, progressCallback: (progress: number) => void): Observable<any> {
     const req = new HttpRequest('POST', `${this.config.apiEndpoint}/book`, book, {
       reportProgress: true
@@ -388,10 +394,10 @@ export class BookService {
     return this._http.post<any>(`${this.config.apiEndpoint}/book/MarkAsDelivered/${bookId}`, {});
   }
 
-  public reportCopyright(slug: string) {
+  public reportCopyright(slug: string, recaptchaReactive: string) {
     return this._http.post<any>(
       `${this.config.apiEndpoint}/book/ReportCopyright/${slug}`,
-      {}
+      { recaptchaReactive }
     );
   }
 }

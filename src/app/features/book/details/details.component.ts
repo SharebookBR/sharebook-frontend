@@ -29,6 +29,7 @@ import { BookCardInput } from 'src/app/shared/book-card/book-card.component';
 import { EbookDownloadUrlService } from 'src/app/features/book/services/ebook-download-url.service';
 import { ReleaseInterestStatus } from 'src/app/features/book/releaseInterestStatus';
 import { daysUntilRelease, formatReleaseDateLong } from 'src/app/core/utils/release-date';
+import { UntypedFormControl, Validators } from '@angular/forms';
 
 @Component({
     selector: 'app-details',
@@ -52,6 +53,8 @@ export class DetailsComponent implements OnInit, OnDestroy {
   releaseInterest: ReleaseInterestStatus = { total: 0, subscribed: false };
   releaseInterestBusy = false;
   justNotified = false;
+  copyrightReportMode = false;
+  copyrightRecaptcha = new UntypedFormControl(null, Validators.required);
 
   myUser: UserInfo = new UserInfo();
   bookInfo: Book = new Book();
@@ -367,6 +370,11 @@ export class DetailsComponent implements OnInit, OnDestroy {
   }
 
   onReportCopyright() {
+    if (!this.copyrightRecaptcha.valid) {
+      this._toastr.error('Confirme o reCAPTCHA antes de denunciar.');
+      return;
+    }
+
     const confirmRef = this.dialog.open(ConfirmationDialogComponent, {
       width: 'min(92vw, 560px)',
       maxWidth: '92vw',
@@ -386,19 +394,35 @@ export class DetailsComponent implements OnInit, OnDestroy {
       .subscribe(confirmed => {
         if (!confirmed) return;
 
-        this._scBook.reportCopyright(this.bookInfo.slug)
+        this._scBook.reportCopyright(this.bookInfo.slug, this.copyrightRecaptcha.value)
           .pipe(takeUntil(this._destroySubscribes$))
           .subscribe(
             () => {
               this._toastr.success('Denúncia enviada. Obrigado pela colaboração.');
+              this.copyrightReportMode = false;
+              this.copyrightRecaptcha.setValue(null);
+              this._cdr.markForCheck();
             },
             (error) => {
               console.error('Erro ao reportar direitos autorais:', error);
               const errorMessage = error?.error?.messages?.join(' ') || error?.message || 'Erro ao enviar denúncia.';
               this._toastr.error(errorMessage);
+              this.copyrightRecaptcha.setValue(null);
+              this._cdr.markForCheck();
             }
           );
       });
+  }
+
+  startCopyrightReport() {
+    this.copyrightReportMode = true;
+    this._cdr.markForCheck();
+  }
+
+  cancelCopyrightReport() {
+    this.copyrightReportMode = false;
+    this.copyrightRecaptcha.setValue(null);
+    this._cdr.markForCheck();
   }
 
   ngOnDestroy() {

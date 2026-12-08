@@ -22,11 +22,12 @@ export class AuthenticationService {
   ) {}
   private _localStorageUserKey = 'shareBookUser';
 
-  login(email: string, password: string) {
+  login(email: string, password: string, recaptchaReactive?: string | null) {
     const url = `${this.config.apiEndpoint}/Account/Login/`;
     const body = {
       email: email,
       password: password,
+      recaptchaReactive: recaptchaReactive || undefined,
     };
     const headers = new HttpHeaders({
       'x-requested-with': 'web',

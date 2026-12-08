@@ -251,15 +251,31 @@
                 Compartilhar com amigos
               </app-action-button>
               @if (isEbook()) {
-                <app-action-button
-                  variant="ghost"
-                  appearance="stroked"
-                  icon="flag"
-                  class="details-report-link"
-                  (action)="onReportCopyright()"
-                  >
-                  Denunciar direitos autorais
-                </app-action-button>
+                @if (!copyrightReportMode) {
+                  <app-action-button
+                    variant="ghost"
+                    appearance="stroked"
+                    icon="flag"
+                    class="details-report-link"
+                    (action)="startCopyrightReport()"
+                    >
+                    Denunciar direitos autorais
+                  </app-action-button>
+                } @else {
+                  <div class="recaptcha-container">
+                    <p>Confirme que você é uma pessoa antes de enviar a denúncia.</p>
+                    <re-captcha [formControl]="copyrightRecaptcha"></re-captcha>
+                    <app-action-button
+                      variant="ghost"
+                      appearance="stroked"
+                      icon="flag"
+                      (action)="onReportCopyright()"
+                      >
+                      Confirmar denúncia
+                    </app-action-button>
+                    <button mat-button type="button" (click)="cancelCopyrightReport()">Cancelar</button>
+                  </div>
+                }
               }
               @if (isAdminLogged && bookInfo.id) {
                 <app-action-button

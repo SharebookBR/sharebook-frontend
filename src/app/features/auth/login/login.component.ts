@@ -19,6 +19,8 @@ import * as AppConst from 'src/app/core/utils/app.const';
 export class LoginComponent implements OnInit, OnDestroy {
   formGroup: UntypedFormGroup;
   returnUrl: string;
+  recaptchaRequired = false;
+  private failedAttempts = 0;
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -32,7 +34,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   ) {
     this.formGroup = _formBuilder.group({
       email: ['', [Validators.required]],
-      password: ['', [Validators.required]]
+      password: ['', [Validators.required]],
+      recaptchaReactive: ['']
     });
   }
 
@@ -46,7 +49,11 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   loginUser() {
     if (this.formGroup.valid) {
-      this._scAuthentication.login(this.formGroup.value.email, this.formGroup.value.password)
+      this._scAuthentication.login(
+        this.formGroup.value.email,
+        this.formGroup.value.password,
+        this.formGroup.value.recaptchaReactive
+      )
       .pipe(
         takeUntil(this._destroySubscribes$)
       )
@@ -60,6 +67,14 @@ export class LoginComponent implements OnInit, OnDestroy {
           }
         },
         error => {
+          this.failedAttempts++;
+          const messages = error?.error?.messages || [];
+          if (this.failedAttempts >= 2 || messages.some((message: string) => /reCAPTCHA/i.test(message))) {
+            this.recaptchaRequired = true;
+            this.formGroup.controls['recaptchaReactive'].setValidators(Validators.required);
+          }
+          this.formGroup.controls['recaptchaReactive'].setValue(null);
+          this.formGroup.controls['recaptchaReactive'].updateValueAndValidity();
           this._toastr.error(error);
         }
       );

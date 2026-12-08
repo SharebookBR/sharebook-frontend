@@ -342,6 +342,11 @@
               }
             </div>
           }
+          @if (requiresCaptchaForCreation) {
+            <div class="form-group col-md-8">
+              <re-captcha formControlName="recaptchaReactive"></re-captcha>
+            </div>
+          }
           <div class="form-group col-md-8">
             <div class="text-center" [hidden]="isLoading">
               <button

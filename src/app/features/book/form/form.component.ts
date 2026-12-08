@@ -52,6 +52,7 @@ export class FormComponent implements OnInit, OnDestroy {
   itsEditMode: Boolean = false;
   isImageLoaded: Boolean = false;
   isPdfLoaded: Boolean = false;
+  requiresCaptchaForCreation = false;
 
   src: string;
   pdfFileName: string = '';
@@ -179,6 +180,7 @@ export class FormComponent implements OnInit, OnDestroy {
       type: ['Printed'],
       pdfBytes: [null],
       agreeToAntiPiracy: [false],
+      recaptchaReactive: [''],
     });
 
     this.updateValidators();
@@ -228,6 +230,7 @@ export class FormComponent implements OnInit, OnDestroy {
         this.createFormGroup();
         this.getBookSaved();
         this.buildFormsLabels();
+        this.loadCaptchaRequirement();
       });
   }
 
@@ -353,6 +356,7 @@ export class FormComponent implements OnInit, OnDestroy {
             error: (err) => {
               const msg = err?.error?.messages?.join(' ') || err?.message || 'Erro ao enviar o livro digital. Tente novamente.';
               this._toastr.error(msg);
+              this.resetRecaptcha();
               this.isLoading = false;
               this.uploadProgress = 0;
             }
@@ -365,6 +369,7 @@ export class FormComponent implements OnInit, OnDestroy {
             catchError((error) => {
               const msg = error?.error?.messages?.join(' ') || error?.message || 'Erro ao cadastrar o livro. Tente novamente.';
               this._toastr.error(msg);
+              this.resetRecaptcha();
               this.isLoading = false;
               return of(null);
             })
@@ -458,6 +463,10 @@ export class FormComponent implements OnInit, OnDestroy {
     delete formValue.agreeToTerms;
     delete formValue.agreeToAntiPiracy;
 
+    if (!this.requiresCaptchaForCreation) {
+      delete formValue.recaptchaReactive;
+    }
+
     if (!(this.userProfile.profile === 'Administrator' && this.itsEditMode && this.selectedBookType === 'Printed')) {
       delete formValue.maxRequestsOverride;
     }
@@ -543,6 +552,30 @@ export class FormComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this._destroySubscribes$.next();
     this._destroySubscribes$.complete();
+  }
+
+  private loadCaptchaRequirement() {
+    if (this.itsEditMode || this.userProfile.profile === 'Administrator') {
+      return;
+    }
+
+    this._scBook.requiresCaptchaForCreation()
+      .pipe(
+        takeUntil(this._destroySubscribes$),
+        catchError(() => of({ required: false }))
+      )
+      .subscribe(({ required }) => {
+        this.requiresCaptchaForCreation = required;
+        const control = this.getRequiredControl('recaptchaReactive');
+        control.setValidators(required ? [Validators.required] : []);
+        control.updateValueAndValidity();
+      });
+  }
+
+  private resetRecaptcha() {
+    if (this.requiresCaptchaForCreation) {
+      this.getRequiredControl('recaptchaReactive').setValue(null);
+    }
   }
 
   private formatDateForInput(date: Date | string): string | null {

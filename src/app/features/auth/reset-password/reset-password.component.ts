@@ -28,7 +28,8 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     private _toastr: ToastrService
   ) {
     this.formGroup = _formBuilder.group({
-      email: ['', [Validators.required, Validators.pattern(AppConst.emailPattern)]]
+      email: ['', [Validators.required, Validators.pattern(AppConst.emailPattern)]],
+      recaptchaReactive: ['', Validators.required]
     });
   }
 
@@ -50,6 +51,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
           }
         },
         error => {
+          this.formGroup.controls['recaptchaReactive'].setValue(null);
           this._toastr.error(error);
         }
       );
