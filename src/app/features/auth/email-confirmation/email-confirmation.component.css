@@ -30,6 +30,24 @@
   font-size: 14px;
 }
 
+.email-confirmation__destination {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #cfe6f2;
+  border-radius: 8px;
+  background: #f4f9fd;
+  color: #52616d;
+}
+
+.email-confirmation__destination strong {
+  overflow-wrap: anywhere;
+  color: #273444;
+  font-weight: 600;
+}
+
 .email-confirmation__card label,
 .email-confirmation__card input,
 .email-confirmation__card button,

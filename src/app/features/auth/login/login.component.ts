@@ -7,6 +7,10 @@ import { takeUntil } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/app/core/services/authentication/authentication.service';
 import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-analytics.service';
+import {
+  BrowserStorageService,
+  PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+} from 'src/app/core/services/platform/browser-storage.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 
 @Component({
@@ -30,7 +34,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     private _router: Router,
     private _formBuilder: UntypedFormBuilder,
     private _toastr: ToastrService,
-    private _ga: GoogleAnalyticsService
+    private _ga: GoogleAnalyticsService,
+    private _browserStorage: BrowserStorageService
   ) {
     this.formGroup = _formBuilder.group({
       email: ['', [Validators.required]],
@@ -71,6 +76,10 @@ export class LoginComponent implements OnInit, OnDestroy {
           const message = messages.join(' ') || error?.message || 'Não foi possível entrar agora.';
 
           if (message === 'Confirme seu e-mail antes de entrar.') {
+            this._browserStorage.setSessionItem(
+              PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+              this.formGroup.controls['email'].value
+            );
             this._router.navigate(['/confirmar-email'], {
               state: {
                 email: this.formGroup.controls['email'].value,

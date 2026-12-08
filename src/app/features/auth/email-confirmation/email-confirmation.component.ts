@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, ViewChild } from '@angular/core';
 import { UntypedFormControl, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -5,6 +6,10 @@ import { EMPTY, Subject } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 
 import { UserService } from 'src/app/core/services/user/user.service';
+import {
+  BrowserStorageService,
+  PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+} from 'src/app/core/services/platform/browser-storage.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 
 @Component({
@@ -23,6 +28,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
   public isSendingCode = false;
   public isConfirmingCode = false;
   public hasSentCode = false;
+  public hasKnownEmail = false;
   public emailControl = new UntypedFormControl('', [
     Validators.required,
     Validators.pattern(AppConst.emailPattern)
@@ -35,14 +41,19 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
 
   constructor(
     private _router: Router,
-    private _userService: UserService
+    private _location: Location,
+    private _userService: UserService,
+    private _browserStorage: BrowserStorageService
   ) {}
 
   ngOnInit() {
-    const navigationEmail = this._router.getCurrentNavigation()?.extras.state?.['email'];
-    const pendingLogin = this._router.getCurrentNavigation()?.extras.state?.['pendingLogin'];
+    const state = this._router.getCurrentNavigation()?.extras.state ?? this._location.getState();
+    const navigationEmail = this.getStateValue(state, 'email')
+      ?? this._browserStorage.getSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
+    const pendingLogin = this.getStateValue(state, 'pendingLogin');
     if (typeof navigationEmail === 'string') {
       this.emailControl.setValue(navigationEmail);
+      this.hasKnownEmail = true;
     }
 
     if (pendingLogin === true) {
@@ -60,6 +71,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
 
     this.isSendingCode = true;
     this.error = '';
+    this._browserStorage.setSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY, this.emailControl.value);
     this._userService
       .sendEmailConfirmationCode(this.emailControl.value)
       .pipe(
@@ -110,6 +122,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
       .subscribe((response) => {
         this.state = 'success';
         this.message = response?.successMessage || 'E-mail confirmado com sucesso.';
+        this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
         this.isConfirmingCode = false;
       });
   }
@@ -120,6 +133,14 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     }
 
     return error?.error?.messages?.join(' ') || error?.message || fallback;
+  }
+
+  private getStateValue(state: unknown, key: string): unknown {
+    if (!state || typeof state !== 'object') {
+      return undefined;
+    }
+
+    return (state as Record<string, unknown>)[key];
   }
 
   ngOnDestroy() {

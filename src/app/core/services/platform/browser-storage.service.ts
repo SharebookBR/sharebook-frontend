@@ -1,6 +1,8 @@
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
+export const PENDING_EMAIL_CONFIRMATION_EMAIL_KEY = 'sharebook:pending-email-confirmation';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -33,5 +35,29 @@ export class BrowserStorageService {
     }
 
     localStorage.removeItem(key);
+  }
+
+  getSessionItem(key: string): string | null {
+    if (!this.isBrowser) {
+      return null;
+    }
+
+    return sessionStorage.getItem(key);
+  }
+
+  setSessionItem(key: string, value: string): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    sessionStorage.setItem(key, value);
+  }
+
+  removeSessionItem(key: string): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    sessionStorage.removeItem(key);
   }
 }

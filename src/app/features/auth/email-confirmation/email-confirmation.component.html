@@ -7,10 +7,17 @@
       <p>{{ message }}</p>
       <p class="email-confirmation__hint">Você decide quando receber o código. Depois de confirmar, já pode entrar e compartilhar livros.</p>
 
-      <label for="confirmation-email">E-mail da sua conta</label>
-      <input id="confirmation-email" type="email" [formControl]="emailControl" autocomplete="email" placeholder="voce@exemplo.com">
-      @if (emailControl.invalid && emailControl.touched) {
-        <small class="email-confirmation__error">Informe um e-mail válido para receber o código.</small>
+      @if (hasKnownEmail) {
+        <div class="email-confirmation__destination">
+          <span>Vamos enviar o código para</span>
+          <strong>{{ emailControl.value }}</strong>
+        </div>
+      } @else {
+        <label for="confirmation-email">E-mail da sua conta</label>
+        <input id="confirmation-email" type="email" [formControl]="emailControl" autocomplete="email" placeholder="voce@exemplo.com">
+        @if (emailControl.invalid && emailControl.touched) {
+          <small class="email-confirmation__error">Informe um e-mail válido para receber o código.</small>
+        }
       }
 
       <button mat-flat-button color="primary" type="button" (click)="sendCode()" [disabled]="isSendingCode">

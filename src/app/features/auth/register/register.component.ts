@@ -11,6 +11,10 @@ import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-a
 
 import { PasswordValidation } from 'src/app/core/utils/passwordValidation';
 import { AddressService } from 'src/app/core/services/address/address.service';
+import {
+  BrowserStorageService,
+  PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+} from 'src/app/core/services/platform/browser-storage.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 import { Address } from 'src/app/core/models/address';
 
@@ -35,7 +39,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
     private _formBuilder: UntypedFormBuilder,
     private _AddressService: AddressService,
     private _toastr: ToastrService,
-    private _ga: GoogleAnalyticsService
+    private _ga: GoogleAnalyticsService,
+    private _browserStorage: BrowserStorageService
   ) {
     this.formGroup = _formBuilder.group(
       {
@@ -89,6 +94,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
                 ? data.successMessage
                 : 'Cadastro realizado. Envie um código para confirmar seu e-mail quando estiver pronto.';
               this._toastr.success(msg);
+              this._browserStorage.setSessionItem(
+                PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+                this.formGroup.controls['email'].value
+              );
               this._router.navigate(['/confirmar-email'], {
                 state: { email: this.formGroup.controls['email'].value }
               });
