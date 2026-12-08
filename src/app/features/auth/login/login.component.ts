@@ -67,15 +67,24 @@ export class LoginComponent implements OnInit, OnDestroy {
           }
         },
         error => {
+          const messages = Array.isArray(error) ? error : error?.error?.messages || [];
+          const message = messages.join(' ') || error?.message || 'Não foi possível entrar agora.';
+
+          if (message === 'Confirme seu e-mail antes de entrar.') {
+            this._router.navigate(['/confirmar-email'], {
+              state: { email: this.formGroup.controls['email'].value }
+            });
+            return;
+          }
+
           this.failedAttempts++;
-          const messages = error?.error?.messages || [];
           if (this.failedAttempts >= 2 || messages.some((message: string) => /reCAPTCHA/i.test(message))) {
             this.recaptchaRequired = true;
             this.formGroup.controls['recaptchaReactive'].setValidators(Validators.required);
           }
           this.formGroup.controls['recaptchaReactive'].setValue(null);
           this.formGroup.controls['recaptchaReactive'].updateValueAndValidity();
-          this._toastr.error(error);
+          this._toastr.error(message);
         }
       );
     }

@@ -89,7 +89,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
                 ? data.successMessage
                 : 'Cadastro realizado. Enviamos um link para confirmar seu e-mail.';
               this._toastr.success(msg);
-              this._router.navigate(['/']);
+              this._router.navigate(['/confirmar-email'], {
+                state: { email: this.formGroup.controls['email'].value }
+              });
             } else {
               this._toastr.error(data.messages[0]);
             }

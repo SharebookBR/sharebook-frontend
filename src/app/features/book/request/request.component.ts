@@ -131,9 +131,15 @@ export class RequestComponent implements OnInit, OnDestroy {
   }
 
   resendEmailConfirmation() {
+    const email = this._scUser.getLoggedUserFromLocalStorage()?.email;
+    if (!email) {
+      this._router.navigate(['/confirmar-email']);
+      return;
+    }
+
     this.isResendingEmailConfirmation = true;
     this._scUser
-      .resendEmailConfirmation()
+      .resendEmailConfirmation(email)
       .pipe(takeUntil(this._destroySubscribes$))
       .subscribe({
         next: (response) => {

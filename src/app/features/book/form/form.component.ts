@@ -420,9 +420,15 @@ export class FormComponent implements OnInit, OnDestroy {
   }
 
   resendEmailConfirmation() {
+    const email = this._scUser.getLoggedUserFromLocalStorage()?.email;
+    if (!email) {
+      this._toastr.info('Informe seu e-mail na tela de confirmação para enviar outro link.');
+      return;
+    }
+
     this.isResendingEmailConfirmation = true;
     this._scUser
-      .resendEmailConfirmation()
+      .resendEmailConfirmation(email)
       .pipe(takeUntil(this._destroySubscribes$))
       .subscribe({
         next: (response) => {

@@ -1,33 +1,63 @@
-<div class="container" style="max-width: 600px; margin: 80px auto; text-align: center;">
+<main class="email-confirmation container">
+  <ol class="email-confirmation__steps" aria-label="Etapas para começar no Sharebook">
+    <li class="is-complete">
+      <span class="email-confirmation__step-number">✓</span>
+      <span>Crie sua conta</span>
+    </li>
+    <li [class.is-complete]="state === 'success'" [class.is-active]="state !== 'success'">
+      <span class="email-confirmation__step-number">{{ state === 'success' ? '✓' : '2' }}</span>
+      <span>Confirme seu e-mail</span>
+    </li>
+    <li [class.is-active]="state === 'success'">
+      <span class="email-confirmation__step-number">3</span>
+      <span>Doe ou peça um livro</span>
+    </li>
+  </ol>
+
   @if (state === 'loading') {
-    <div>
-      <mat-spinner style="margin: 0 auto;"></mat-spinner>
-      <p style="margin-top: 24px; color: #757575;">Confirmando seu e-mail…</p>
-    </div>
+    <section class="email-confirmation__card">
+      <mat-spinner class="email-confirmation__spinner"></mat-spinner>
+      <p>Confirmando seu e-mail…</p>
+    </section>
+  }
+
+  @if (state === 'pending') {
+    <section class="email-confirmation__card">
+      <h1>Quase lá — confira seu e-mail</h1>
+      <p>{{ message }}</p>
+      <p class="email-confirmation__hint">Depois de confirmar, você entra e já pode doar ou pedir livros.</p>
+
+      <label for="confirmation-email">Seu e-mail</label>
+      <input id="confirmation-email" type="email" [formControl]="emailControl" autocomplete="email" placeholder="voce@exemplo.com">
+      @if (emailControl.invalid && emailControl.touched) {
+        <small class="email-confirmation__error">Informe um e-mail válido para enviar outro link.</small>
+      }
+      @if (resendError) {
+        <small class="email-confirmation__error">{{ resendError }}</small>
+      }
+
+      <button mat-flat-button color="primary" type="button" (click)="resend()" [disabled]="isResending">
+        {{ isResending ? 'Enviando…' : 'Enviar outro link' }}
+      </button>
+      <a mat-button routerLink="/login">Já confirmou? Entrar</a>
+    </section>
   }
 
   @if (state === 'success') {
-    <div>
-      <h1>Seu e-mail está confirmado</h1>
-      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
-      <a mat-flat-button color="primary" routerLink="/" style="margin-top: 32px; display: inline-block;">Ir para a Vitrine</a>
-    </div>
-  }
-
-  @if (state === 'error' || state === 'resend_error') {
-    <div>
-      <h1>Não foi possível confirmar</h1>
-      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
-      <button mat-flat-button color="primary" type="button" (click)="resend()" style="margin-top: 24px;">Enviar novo link</button>
-      <a mat-button routerLink="/login" style="margin-top: 24px;">Entrar na conta</a>
-    </div>
+    <section class="email-confirmation__card">
+      <h1>E-mail confirmado</h1>
+      <p>{{ message }}</p>
+      <a mat-flat-button color="primary" routerLink="/login">Entrar para continuar</a>
+    </section>
   }
 
   @if (state === 'resent') {
-    <div>
+    <section class="email-confirmation__card">
       <h1>Confira seu e-mail</h1>
-      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
-      <a mat-flat-button color="primary" routerLink="/" style="margin-top: 32px; display: inline-block;">Ir para a Vitrine</a>
-    </div>
+      <p>{{ message }}</p>
+      <p class="email-confirmation__hint">O link vale por 24 horas.</p>
+      <a mat-flat-button color="primary" routerLink="/login">Já confirmou? Entrar</a>
+      <button mat-button type="button" (click)="state = 'pending'">Precisa de outro link?</button>
+    </section>
   }
-</div>
+</main>

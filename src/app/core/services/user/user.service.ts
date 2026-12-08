@@ -74,8 +74,8 @@ export class UserService {
     return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { token });
   }
 
-  resendEmailConfirmation() {
-    return this._http.post<any>(`${this.config.apiEndpoint}/Account/ResendEmailConfirmation`, {});
+  resendEmailConfirmation(email: string) {
+    return this._http.post<any>(`${this.config.apiEndpoint}/Account/ResendEmailConfirmation`, { email });
   }
 
   delete(id: number) {

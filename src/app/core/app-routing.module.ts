@@ -193,6 +193,10 @@ const routes: Routes = [
     component: ParentAprovalComponent,
   },
   {
+    path: 'confirmar-email',
+    component: EmailConfirmationComponent,
+  },
+  {
     path: 'confirmar-email/:token',
     component: EmailConfirmationComponent,
   },

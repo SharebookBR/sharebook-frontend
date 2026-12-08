@@ -1,0 +1,116 @@
+.email-confirmation {
+  max-width: 720px;
+  margin: 64px auto;
+}
+
+.email-confirmation__steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.email-confirmation__steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #757575;
+  font-size: 14px;
+}
+
+.email-confirmation__step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #bdbdbd;
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.email-confirmation__steps .is-active,
+.email-confirmation__steps .is-complete {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.email-confirmation__steps .is-active .email-confirmation__step-number,
+.email-confirmation__steps .is-complete .email-confirmation__step-number {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+}
+
+.email-confirmation__card {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.email-confirmation__card p {
+  color: #616161;
+  line-height: 1.5;
+}
+
+.email-confirmation__hint {
+  font-size: 14px;
+}
+
+.email-confirmation__card label,
+.email-confirmation__card input,
+.email-confirmation__card button,
+.email-confirmation__card a {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 16px;
+}
+
+.email-confirmation__card label {
+  text-align: left;
+  font-weight: 600;
+}
+
+.email-confirmation__card input {
+  padding: 12px;
+  border: 1px solid #bdbdbd;
+  border-radius: 4px;
+}
+
+.email-confirmation__error {
+  display: block;
+  margin-top: 8px;
+  color: #c62828;
+  text-align: left;
+}
+
+.email-confirmation__spinner {
+  margin: 0 auto 24px;
+}
+
+@media (max-width: 600px) {
+  .email-confirmation {
+    margin: 32px auto;
+  }
+
+  .email-confirmation__steps {
+    align-items: flex-start;
+  }
+
+  .email-confirmation__steps li {
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .email-confirmation__card {
+    padding: 24px 16px;
+  }
+}
