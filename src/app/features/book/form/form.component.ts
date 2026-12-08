@@ -280,6 +280,7 @@ export class FormComponent implements OnInit, OnDestroy {
             type: book.type || 'Printed',
             pdfBytes: null,
             agreeToAntiPiracy: true,
+            recaptchaReactive: '',
           };
 
           const isEbook = book.type === 'Eletronic' || !!book.eBookPdfPath;

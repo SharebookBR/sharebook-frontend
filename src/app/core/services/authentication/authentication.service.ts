@@ -24,11 +24,13 @@ export class AuthenticationService {
 
   login(email: string, password: string, recaptchaReactive?: string | null) {
     const url = `${this.config.apiEndpoint}/Account/Login/`;
-    const body = {
+    const body: { email: string; password: string; recaptchaReactive?: string } = {
       email: email,
       password: password,
-      recaptchaReactive: recaptchaReactive || undefined,
     };
+    if (recaptchaReactive) {
+      body.recaptchaReactive = recaptchaReactive;
+    }
     const headers = new HttpHeaders({
       'x-requested-with': 'web',
       'Client-Version': version,
