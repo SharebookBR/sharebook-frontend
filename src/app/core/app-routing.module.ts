@@ -18,6 +18,7 @@ import { ChangePasswordComponent } from '../features/account/change-password/cha
 import { ResetPasswordComponent } from '../features/auth/reset-password/reset-password.component';
 import { ForgotPasswordComponent } from '../features/auth/forgot-password/forgot-password.component';
 import { ParentAprovalComponent } from '../features/auth/parent-aproval/parent-aproval.component';
+import { EmailConfirmationComponent } from '../features/auth/email-confirmation/email-confirmation.component';
 import { ContactUsComponent } from '../features/contact/contact-us/contact-us.component';
 import { RequestedsComponent } from '../features/book/requesteds/requesteds.component';
 import { DonationsComponent } from '../features/book/donations/donations.component';
@@ -190,6 +191,10 @@ const routes: Routes = [
   {
     path: 'consentimento-dos-pais/:hashCode',
     component: ParentAprovalComponent,
+  },
+  {
+    path: 'confirmar-email/:token',
+    component: EmailConfirmationComponent,
   },
   {
     path: 'contact-us',

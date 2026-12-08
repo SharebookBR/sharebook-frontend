@@ -43,6 +43,7 @@ import { AccountComponent } from './features/account/account/account.component';
 import { ChangePasswordComponent } from './features/account/change-password/change-password.component';
 import { ResetPasswordComponent } from './features/auth/reset-password/reset-password.component';
 import { ParentAprovalComponent } from './features/auth/parent-aproval/parent-aproval.component';
+import { EmailConfirmationComponent } from './features/auth/email-confirmation/email-confirmation.component';
 import { ForgotPasswordComponent } from './features/auth/forgot-password/forgot-password.component';
 import { RequestedsComponent } from './features/book/requesteds/requesteds.component';
 import { DonationsComponent } from './features/book/donations/donations.component';
@@ -134,6 +135,7 @@ import { VaquinhaStoryComponent } from './features/static-pages/vaquinha-story/v
         ChangePasswordComponent,
         ResetPasswordComponent,
         ParentAprovalComponent,
+        EmailConfirmationComponent,
         ForgotPasswordComponent,
         DonateComponent,
         ContactUsComponent,

@@ -1,0 +1,33 @@
+<div class="container" style="max-width: 600px; margin: 80px auto; text-align: center;">
+  @if (state === 'loading') {
+    <div>
+      <mat-spinner style="margin: 0 auto;"></mat-spinner>
+      <p style="margin-top: 24px; color: #757575;">Confirmando seu e-mail…</p>
+    </div>
+  }
+
+  @if (state === 'success') {
+    <div>
+      <h1>Seu e-mail está confirmado</h1>
+      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
+      <a mat-flat-button color="primary" routerLink="/" style="margin-top: 32px; display: inline-block;">Ir para a Vitrine</a>
+    </div>
+  }
+
+  @if (state === 'error' || state === 'resend_error') {
+    <div>
+      <h1>Não foi possível confirmar</h1>
+      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
+      <button mat-flat-button color="primary" type="button" (click)="resend()" style="margin-top: 24px;">Enviar novo link</button>
+      <a mat-button routerLink="/login" style="margin-top: 24px;">Entrar na conta</a>
+    </div>
+  }
+
+  @if (state === 'resent') {
+    <div>
+      <h1>Confira seu e-mail</h1>
+      <p style="margin-top: 16px; color: #757575;">{{ message }}</p>
+      <a mat-flat-button color="primary" routerLink="/" style="margin-top: 32px; display: inline-block;">Ir para a Vitrine</a>
+    </div>
+  }
+</div>

@@ -70,6 +70,14 @@ export class UserService {
     });
   }
 
+  confirmEmail(token: string) {
+    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { token });
+  }
+
+  resendEmailConfirmation() {
+    return this._http.post<any>(`${this.config.apiEndpoint}/Account/ResendEmailConfirmation`, {});
+  }
+
   delete(id: number) {
     // return this._http.delete(`${this.config.apiEndpoint}/users/` + id);
   }
