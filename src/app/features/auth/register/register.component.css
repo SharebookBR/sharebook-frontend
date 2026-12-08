@@ -23,6 +23,12 @@
   line-height: 1.5;
 }
 
+.registration-form__captcha {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
 form i.fa {
   position: absolute;
   top: 8px;
