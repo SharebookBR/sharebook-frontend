@@ -72,7 +72,10 @@ export class LoginComponent implements OnInit, OnDestroy {
 
           if (message === 'Confirme seu e-mail antes de entrar.') {
             this._router.navigate(['/confirmar-email'], {
-              state: { email: this.formGroup.controls['email'].value }
+              state: {
+                email: this.formGroup.controls['email'].value,
+                pendingLogin: true,
+              }
             });
             return;
           }

@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+.account-journey {
+  margin: 0 auto 24px;
+  max-width: 540px;
+}
+
+.account-journey__progress {
+  margin: 0 0 10px;
+  color: #617086;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.account-journey__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-journey__steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #7b8794;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.account-journey__steps li:not(:last-child)::after {
+  position: absolute;
+  top: 15px;
+  left: calc(50% + 18px);
+  width: calc(100% - 36px);
+  height: 2px;
+  background: #d9e1e8;
+  content: '';
+}
+
+.account-journey__number {
+  z-index: 1;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 2px solid #c6d0d9;
+  border-radius: 50%;
+  background: #fff;
+  color: #667685;
+  font-weight: 700;
+}
+
+.account-journey__steps .is-complete {
+  color: #2e7d32;
+}
+
+.account-journey__steps .is-complete .account-journey__number {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+}
+
+.account-journey__steps .is-complete:not(:last-child)::after {
+  background: #2e7d32;
+}
+
+.account-journey__steps .is-active {
+  color: #168bc5;
+}
+
+.account-journey__steps .is-active .account-journey__number {
+  border-color: #2098d1;
+  background: #2098d1;
+  color: #fff;
+  box-shadow: 0 0 0 4px #e8f6fc;
+}
+
+@media (max-width: 380px) {
+  .account-journey__steps li {
+    font-size: 12px;
+  }
+}

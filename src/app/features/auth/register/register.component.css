@@ -1,3 +1,28 @@
+.registration-form {
+  padding-top: 28px;
+  padding-bottom: 48px;
+}
+
+.registration-form__intro {
+  max-width: 540px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.registration-form__intro h1 {
+  margin: 0;
+  color: #273444;
+  font-size: clamp(30px, 7vw, 40px);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.registration-form__intro p {
+  margin: 10px auto 0;
+  color: #5e6b78;
+  line-height: 1.5;
+}
+
 form i.fa {
   position: absolute;
   top: 8px;
@@ -29,4 +54,14 @@ form i.fa {
   margin-right: 6px;
   font-size: 14px;
   color: #2098d1;
+}
+
+@media (max-width: 600px) {
+  .registration-form {
+    padding-top: 20px;
+  }
+
+  .registration-form__intro {
+    margin-bottom: 20px;
+  }
 }

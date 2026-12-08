@@ -5,6 +5,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgxMaskModule } from 'ngx-mask';
 import { RouterTestingModule } from '@angular/router/testing';
 import { RegisterComponent } from './register.component';
+import { AccountJourneyComponent } from 'src/app/shared/account-journey/account-journey.component';
 import { RecaptchaComponent } from 'src/app/core/recaptcha/recaptcha.component';
 import { RECAPTCHA_SETTINGS } from 'src/app/core/recaptcha/recaptcha-settings';
 
@@ -31,7 +32,7 @@ describe('RegisterComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-    declarations: [RegisterComponent, RecaptchaComponent],
+    declarations: [RegisterComponent, RecaptchaComponent, AccountJourneyComponent],
     imports: [FormsModule,
         ReactiveFormsModule,
         NgxMaskModule.forRoot(),
@@ -60,6 +61,15 @@ describe('RegisterComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('shows the first step of the account journey before the form', () => {
+    const journey = debugElement.query(By.css('app-account-journey'));
+
+    expect(journey.nativeElement.textContent).toContain('Etapa 1 de 3');
+    expect(journey.nativeElement.textContent).toContain('Conta');
+    expect(journey.nativeElement.textContent).toContain('E-mail');
+    expect(journey.nativeElement.textContent).toContain('Começar');
   });
 
   it('confirmPassword field validity', () => {

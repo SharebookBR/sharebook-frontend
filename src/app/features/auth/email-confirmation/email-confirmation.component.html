@@ -1,39 +1,30 @@
 <main class="email-confirmation container">
-  <ol class="email-confirmation__steps" aria-label="Etapas para começar no Sharebook">
-    <li class="is-complete">
-      <span class="email-confirmation__step-number">✓</span>
-      <span>Crie sua conta</span>
-    </li>
-    <li [class.is-complete]="state === 'success'" [class.is-active]="state !== 'success'">
-      <span class="email-confirmation__step-number">{{ state === 'success' ? '✓' : '2' }}</span>
-      <span>Confirme seu e-mail</span>
-    </li>
-    <li [class.is-active]="state === 'success'">
-      <span class="email-confirmation__step-number">3</span>
-      <span>Doe ou peça um livro</span>
-    </li>
-  </ol>
+  <app-account-journey [currentStep]="state === 'success' ? 3 : 2"></app-account-journey>
 
   @if (state === 'pending') {
     <section class="email-confirmation__card">
-      <h1>Quase lá — confirme seu e-mail</h1>
+      <h1>Confirme seu e-mail</h1>
       <p>{{ message }}</p>
-      <p class="email-confirmation__hint">Você decide quando receber o código. Depois de confirmar, entra e já pode doar ou pedir livros.</p>
+      <p class="email-confirmation__hint">Você decide quando receber o código. Depois de confirmar, já pode entrar e compartilhar livros.</p>
 
-      <label for="confirmation-email">Seu e-mail</label>
+      <label for="confirmation-email">E-mail da sua conta</label>
       <input id="confirmation-email" type="email" [formControl]="emailControl" autocomplete="email" placeholder="voce@exemplo.com">
       @if (emailControl.invalid && emailControl.touched) {
         <small class="email-confirmation__error">Informe um e-mail válido para receber o código.</small>
       }
 
       <button mat-flat-button color="primary" type="button" (click)="sendCode()" [disabled]="isSendingCode">
-        {{ isSendingCode ? 'Enviando…' : 'Enviar código por e-mail' }}
+        {{ isSendingCode ? 'Enviando…' : hasSentCode ? 'Enviar outro código' : 'Enviar código por e-mail' }}
       </button>
 
-      <div class="email-confirmation__code">
+      <div class="email-confirmation__code" [class.is-waiting]="!hasSentCode">
         <label for="confirmation-code">Código de 6 dígitos</label>
-        <input id="confirmation-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [formControl]="codeControl" placeholder="000000">
-        <small class="email-confirmation__hint">O código vale por 10 minutos.</small>
+        <input #confirmationCode id="confirmation-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [formControl]="codeControl" placeholder="000000">
+        @if (hasSentCode) {
+          <small class="email-confirmation__hint">Código enviado. Ele vale por 10 minutos.</small>
+        } @else {
+          <small class="email-confirmation__hint">Envie o código acima para liberar este campo.</small>
+        }
         @if (codeControl.invalid && codeControl.touched) {
           <small class="email-confirmation__error">Digite os 6 dígitos enviados para seu e-mail.</small>
         }
@@ -43,18 +34,19 @@
         <small class="email-confirmation__error">{{ error }}</small>
       }
 
-      <button mat-button type="button" (click)="confirmCode()" [disabled]="isConfirmingCode">
-        {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar código' }}
+      <button mat-flat-button color="primary" type="button" (click)="confirmCode()" [disabled]="!hasSentCode || isConfirmingCode">
+        {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar e continuar' }}
       </button>
-      <a mat-button routerLink="/login">Já confirmou? Entrar</a>
+      <a class="email-confirmation__login-link" mat-button routerLink="/login">Já confirmou? Entrar</a>
     </section>
   }
 
   @if (state === 'success') {
     <section class="email-confirmation__card">
-      <h1>E-mail confirmado</h1>
+      <h1>Tudo pronto!</h1>
       <p>{{ message }}</p>
-      <a mat-flat-button color="primary" routerLink="/login">Entrar para continuar</a>
+      <p class="email-confirmation__hint">Seu e-mail está confirmado. Agora você já pode doar, pedir e descobrir livros.</p>
+      <a mat-flat-button color="primary" routerLink="/login">Entrar e explorar livros</a>
     </section>
   }
 

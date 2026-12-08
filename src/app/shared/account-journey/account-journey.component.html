@@ -1,0 +1,17 @@
+<section class="account-journey" aria-label="Seu caminho para começar no Sharebook">
+  <p class="account-journey__progress">Etapa {{ currentStep }} de 3</p>
+  <ol class="account-journey__steps">
+    <li [class.is-complete]="isComplete(1)" [class.is-active]="isActive(1)">
+      <span class="account-journey__number">{{ isComplete(1) ? '✓' : '1' }}</span>
+      <span>Conta</span>
+    </li>
+    <li [class.is-complete]="isComplete(2)" [class.is-active]="isActive(2)">
+      <span class="account-journey__number">{{ isComplete(2) ? '✓' : '2' }}</span>
+      <span>E-mail</span>
+    </li>
+    <li [class.is-complete]="isComplete(3)" [class.is-active]="isActive(3)">
+      <span class="account-journey__number">{{ isComplete(3) ? '✓' : '3' }}</span>
+      <span>Começar</span>
+    </li>
+  </ol>
+</section>
