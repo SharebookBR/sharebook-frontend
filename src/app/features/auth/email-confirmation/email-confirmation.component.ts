@@ -9,6 +9,7 @@ import { UserService } from 'src/app/core/services/user/user.service';
 import {
   BrowserStorageService,
   PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+  PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
 } from 'src/app/core/services/platform/browser-storage.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 
@@ -60,10 +61,18 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     }
 
     this.codeControl.disable();
+
+    if (this.restoreCodeDeliveryState()) {
+      return;
+    }
+
+    if (this.getStateValue(state, 'sendConfirmationCode') === true) {
+      this.sendCode(true);
+    }
   }
 
-  sendCode() {
-    if (this.resendCooldownSeconds > 0) {
+  sendCode(automatically = false) {
+    if (!automatically && this.resendCooldownSeconds > 0) {
       return;
     }
 
@@ -75,26 +84,29 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     this.isSendingCode = true;
     this.error = '';
     this._browserStorage.setSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY, this.emailControl.value);
+    if (automatically) {
+      this.markCodeAsSent();
+      this.showSendFeedback('Enviamos um código para o seu e-mail. Pode levar alguns instantes.');
+    }
     this._userService
       .sendEmailConfirmationCode(this.emailControl.value)
       .pipe(
         takeUntil(this._destroy$),
         catchError((error) => {
-          this.error = this.getErrorMessage(
-            error,
-            'Não foi possível enviar um código agora. Tente novamente em alguns minutos.'
-          );
+          this.error = automatically
+            ? 'Não conseguimos confirmar o envio agora. Aguarde alguns instantes ou envie outro código.'
+            : this.getErrorMessage(error, 'Não foi possível enviar um código agora. Tente novamente em alguns minutos.');
           this.isSendingCode = false;
           return EMPTY;
         })
       )
       .subscribe((response) => {
-        this.showSendFeedback(response?.successMessage || 'Código enviado para o seu e-mail.');
-        this.hasSentCode = true;
-        this.codeControl.enable();
-        this.codeControl.reset();
+        if (!automatically) {
+          this.markCodeAsSent();
+          this.codeControl.reset();
+          this.showSendFeedback(response?.successMessage || 'Código enviado para o seu e-mail.');
+        }
         this.isSendingCode = false;
-        this.startResendCooldown();
         setTimeout(() => this._confirmationCode?.nativeElement.focus());
       });
   }
@@ -131,6 +143,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
         }
 
         this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
+        this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
         this.isConfirmingCode = false;
         this._router.navigate(['/']);
       });
@@ -152,9 +165,31 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     return (state as Record<string, unknown>)[key];
   }
 
-  private startResendCooldown(): void {
+  private markCodeAsSent(sentAt = Date.now()): void {
+    this.hasSentCode = true;
+    this.codeControl.enable();
+    this._browserStorage.setSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY, String(sentAt));
+    this.startResendCooldown(sentAt);
+  }
+
+  private restoreCodeDeliveryState(): boolean {
+    const storedSentAt = Number(this._browserStorage.getSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY));
+    if (!Number.isFinite(storedSentAt) || storedSentAt <= 0) {
+      return false;
+    }
+
+    this.hasSentCode = true;
+    this.codeControl.enable();
+    this.startResendCooldown(storedSentAt);
+    return true;
+  }
+
+  private startResendCooldown(sentAt = Date.now()): void {
     this.stopResendCooldown();
-    this.resendCooldownSeconds = 30;
+    this.resendCooldownSeconds = Math.max(0, Math.ceil((sentAt + 30000 - Date.now()) / 1000));
+    if (this.resendCooldownSeconds === 0) {
+      return;
+    }
     this._resendCooldownTimer = setInterval(() => {
       this.resendCooldownSeconds--;
       if (this.resendCooldownSeconds <= 0) {

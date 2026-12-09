@@ -8,6 +8,7 @@ import { UserService } from 'src/app/core/services/user/user.service';
 import {
   BrowserStorageService,
   PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+  PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
 } from 'src/app/core/services/platform/browser-storage.service';
 import { AccountJourneyComponent } from 'src/app/shared/account-journey/account-journey.component';
 import { EmailConfirmationComponent } from './email-confirmation.component';
@@ -68,6 +69,51 @@ describe('EmailConfirmationComponent', () => {
     expect(fixture.nativeElement.querySelector('#confirmation-email')).toBeNull();
   });
 
+  it('starts the first delivery on arrival and begins the resend countdown immediately', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'getCurrentNavigation').and.returnValue({
+      extras: { state: { email: 'pessoa@exemplo.com', sendConfirmationCode: true } }
+    } as any);
+    fixture.destroy();
+    fixture = TestBed.createComponent(EmailConfirmationComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(userServiceMock.sendEmailConfirmationCode).toHaveBeenCalledWith('pessoa@exemplo.com');
+    expect(component.hasSentCode).toBeTrue();
+    expect(component.codeControl.enabled).toBeTrue();
+    expect(component.resendCooldownSeconds).toBe(30);
+    expect(browserStorageMock.setSessionItem).toHaveBeenCalledWith(
+      PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
+      jasmine.any(String)
+    );
+    expect(fixture.nativeElement.textContent).toContain('Enviamos um código para o seu e-mail. Pode levar alguns instantes.');
+    expect(fixture.nativeElement.textContent).toContain('Enviar outro código (30s)');
+  });
+
+  it('restores the resend countdown after a reload without sending a second code', () => {
+    userServiceMock.sendEmailConfirmationCode.calls.reset();
+    browserStorageMock.getSessionItem.and.callFake((key: string) => {
+      if (key === PENDING_EMAIL_CONFIRMATION_EMAIL_KEY) {
+        return 'pessoa@exemplo.com';
+      }
+      if (key === PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY) {
+        return String(Date.now() - 5000);
+      }
+      return null;
+    });
+    fixture.destroy();
+    fixture = TestBed.createComponent(EmailConfirmationComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(userServiceMock.sendEmailConfirmationCode).not.toHaveBeenCalled();
+    expect(component.hasSentCode).toBeTrue();
+    expect(component.codeControl.enabled).toBeTrue();
+    expect(component.resendCooldownSeconds).toBeGreaterThan(0);
+    expect(component.resendCooldownSeconds).toBeLessThan(30);
+  });
+
   it('enables code confirmation after the person sends a code', () => {
     component.emailControl.setValue('pessoa@exemplo.com');
 
@@ -116,6 +162,7 @@ describe('EmailConfirmationComponent', () => {
 
     expect(userServiceMock.confirmEmail).toHaveBeenCalledWith('pessoa@exemplo.com', '123456');
     expect(browserStorageMock.removeSessionItem).toHaveBeenCalledWith(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
+    expect(browserStorageMock.removeSessionItem).toHaveBeenCalledWith(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
 });

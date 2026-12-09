@@ -58,6 +58,35 @@ test('confirmação de e-mail confirma o envio e segura o reenvio por 30 segundo
   await expect(sendButton).toHaveText('Enviar outro código (29s)');
 });
 
+test('cadastro chega à confirmação com o envio iniciado e não duplica no reload', async ({ page }) => {
+  let sentCodes = 0;
+  await page.route('**/Account/ResendEmailConfirmation', async route => {
+    sentCodes++;
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ successMessage: 'Código enviado para o seu e-mail.' }),
+    });
+  });
+
+  await page.goto('/');
+  await page.evaluate(() => history.replaceState(
+    { email: 'raffa+cadastro@example.com', sendConfirmationCode: true },
+    '',
+    '/confirmar-email'
+  ));
+  await page.reload();
+
+  const card = page.locator('.email-confirmation__card');
+  await expect(card).toContainText('Enviamos um código para o seu e-mail. Pode levar alguns instantes.');
+  await expect(card.getByRole('button', { name: 'Enviar outro código (30s)' })).toBeDisabled();
+  expect(sentCodes).toBe(1);
+
+  await page.reload();
+
+  await expect(card.getByRole('button', { name: /Enviar outro código \(2[0-9]s\)/ })).toBeDisabled();
+  expect(sentCodes).toBe(1);
+});
+
 test('confirmação cria a sessão e leva a pessoa para a vitrine', async ({ page }) => {
   await page.route('**/Account/ResendEmailConfirmation', async route => {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ successMessage: 'Código enviado.' }) });

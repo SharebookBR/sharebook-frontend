@@ -14,6 +14,7 @@ import { AddressService } from 'src/app/core/services/address/address.service';
 import {
   BrowserStorageService,
   PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+  PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
 } from 'src/app/core/services/platform/browser-storage.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 import { Address } from 'src/app/core/models/address';
@@ -118,8 +119,12 @@ export class RegisterComponent implements OnInit, OnDestroy {
                 PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
                 this.formGroup.controls['email'].value
               );
+              this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
               this._router.navigate(['/confirmar-email'], {
-                state: { email: this.formGroup.controls['email'].value }
+                state: {
+                  email: this.formGroup.controls['email'].value,
+                  sendConfirmationCode: true,
+                }
               });
             } else {
               this.handleRegistrationFailure(data.messages);

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgxMaskModule } from 'ngx-mask';
 import { RouterTestingModule } from '@angular/router/testing';
+import { Router } from '@angular/router';
 import { RegisterComponent } from './register.component';
 import { AccountJourneyComponent } from 'src/app/shared/account-journey/account-journey.component';
 import { RecaptchaComponent } from 'src/app/core/recaptcha/recaptcha.component';
@@ -235,6 +236,19 @@ describe('RegisterComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('CEP');
     expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
   });
+
+  it('starts e-mail confirmation automatically after a successful registration', () => {
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate');
+    completeRegistration(component);
+    spyOn(userService, 'register').and.returnValue(of({ success: true } as any));
+
+    component.registerUser();
+
+    expect(navigate).toHaveBeenCalledWith(['/confirmar-email'], {
+      state: { email: 'raffa@example.com', sendConfirmationCode: true }
+    });
+  });
 });
 
 function completeFirstStep(component: RegisterComponent): void {
@@ -245,5 +259,20 @@ function completeFirstStep(component: RegisterComponent): void {
     password: 'segredo',
     confirmPassword: 'segredo',
     phone: '(11) 99999-9999',
+  });
+}
+
+function completeRegistration(component: RegisterComponent): void {
+  completeFirstStep(component);
+  component.formGroup.patchValue({
+    postalCode: '01310-940',
+    street: 'Avenida Paulista',
+    number: '900',
+    neighborhood: 'Bela Vista',
+    city: 'São Paulo',
+    state: 'SP',
+    country: 'Brasil',
+    acceptTermOfUse: true,
+    recaptchaReactive: 'valid-token',
   });
 }

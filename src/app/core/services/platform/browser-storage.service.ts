@@ -2,6 +2,7 @@ import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 export const PENDING_EMAIL_CONFIRMATION_EMAIL_KEY = 'sharebook:pending-email-confirmation';
+export const PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY = 'sharebook:pending-email-confirmation-sent-at';
 
 @Injectable({
   providedIn: 'root',
