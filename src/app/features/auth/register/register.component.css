@@ -29,6 +29,31 @@
   max-width: 100%;
 }
 
+.registration-form__captcha-actions {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.registration-form__captcha-help {
+  margin: 0 auto 2px;
+  max-width: 360px;
+  color: #5e6b78;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.registration-form__captcha-reset {
+  min-height: 44px;
+}
+
+.registration-form__captcha-status {
+  margin: 4px auto 0;
+  max-width: 360px;
+  color: #276749;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .registration-form__validation {
   margin: 12px 0 0;
   color: #b3261e;

@@ -16,7 +16,7 @@ import { GoogleAnalyticsService } from 'src/app/core/services/analytics/google-a
 import { DebugElement } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
@@ -25,6 +25,7 @@ describe('RegisterComponent', () => {
   let fixture: ComponentFixture<RegisterComponent>;
   let debugElement: DebugElement;
   let addressService: AddressService;
+  let userService: UserService;
 
   const googleAnalyticsMock = {
     sendEvent: jasmine.createSpy('sendEvent'),
@@ -56,6 +57,7 @@ describe('RegisterComponent', () => {
     component = fixture.componentInstance;
     debugElement = fixture.debugElement;
     addressService = TestBed.inject(AddressService);
+    userService = TestBed.inject(UserService);
     fixture.detectChanges();
   });
 
@@ -107,6 +109,57 @@ describe('RegisterComponent', () => {
 
     expect(component.attemptedSubmit).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Confira: nome, idade');
+  });
+
+  it('lets the person reset an invalid reCAPTCHA without clearing the registration form', () => {
+    component.formGroup.patchValue({
+      name: 'Raffa Teste',
+      email: 'raffa@example.com',
+      password: 'segredo',
+      recaptchaReactive: 'already-used-token',
+    });
+
+    component.resetRecaptcha();
+
+    expect(component.formGroup.controls['recaptchaReactive'].value).toBeNull();
+    expect(component.formGroup.controls['name'].value).toBe('Raffa Teste');
+    expect(component.formGroup.controls['email'].value).toBe('raffa@example.com');
+    expect(component.formGroup.controls['password'].value).toBe('segredo');
+    expect(fixture.nativeElement.textContent).toContain('Atualizar reCAPTCHA');
+    expect(component.captchaResetMessage).toContain('seus dados continuam preenchidos');
+  });
+
+  it('resets the CAPTCHA and preserves the form when the API rejects an expired token', () => {
+    component.formGroup.patchValue({
+      name: 'Raffa Teste',
+      age: 30,
+      email: 'raffa@example.com',
+      password: 'segredo',
+      confirmPassword: 'segredo',
+      phone: '(11) 99999-9999',
+      postalCode: '01310-940',
+      street: 'Avenida Paulista',
+      number: '900',
+      neighborhood: 'Bela Vista',
+      city: 'São Paulo',
+      state: 'SP',
+      country: 'Brasil',
+      acceptTermOfUse: true,
+      recaptchaReactive: 'expired-token',
+    });
+    spyOn(userService, 'register').and.returnValue(throwError(() => ['RecaptchaReactive está inválido!']));
+
+    const invalidControls = Object.entries(component.formGroup.controls)
+      .filter(([, control]) => control.enabled && control.invalid)
+      .map(([name]) => name);
+    expect(invalidControls).toEqual([]);
+
+    component.registerUser();
+
+    expect(component.formGroup.controls['recaptchaReactive'].value).toBeNull();
+    expect(component.formGroup.controls['email'].value).toBe('raffa@example.com');
+    expect(component.formGroup.controls['street'].value).toBe('Avenida Paulista');
+    expect(component.captchaResetMessage).toContain('Novo desafio pronto');
   });
 
   it('postalCode with invalid value', () => {

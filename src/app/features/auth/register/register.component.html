@@ -374,6 +374,24 @@
         <div class="registration-form__captcha">
           <re-captcha formControlName="recaptchaReactive"></re-captcha>
         </div>
+        <div class="registration-form__captcha-actions">
+          <p id="recaptcha-help" class="registration-form__captcha-help">
+            O desafio pode expirar. Se ele ficar inválido, atualize-o sem perder o que você já preencheu.
+          </p>
+          <button
+            type="button"
+            mat-button
+            color="primary"
+            class="registration-form__captcha-reset"
+            aria-describedby="recaptcha-help"
+            (click)="resetRecaptcha()"
+            >Atualizar reCAPTCHA</button>
+          @if (captchaResetMessage) {
+            <p class="registration-form__captcha-status" role="status" aria-live="polite">
+              {{ captchaResetMessage }}
+            </p>
+          }
+        </div>
       </div>
 
       <div class="form-group col-md-6 offset-md-3">

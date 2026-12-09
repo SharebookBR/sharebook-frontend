@@ -31,6 +31,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   isGettingAddress: boolean;
   isMinor = false;
   attemptedSubmit = false;
+  captchaResetMessage = '';
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -109,13 +110,21 @@ export class RegisterComponent implements OnInit, OnDestroy {
                 state: { email: this.formGroup.controls['email'].value }
               });
             } else {
-              this._toastr.error(data.messages[0]);
+              this.handleRegistrationFailure(data.messages);
             }
           },
           (error) => {
-            this._toastr.error(error);
+            this.handleRegistrationFailure(error);
           }
         );
+  }
+
+  resetRecaptcha(): void {
+    // Reset only the CAPTCHA control. Everything the person already typed stays in the form.
+    const recaptcha = this.formGroup.controls['recaptchaReactive'];
+    recaptcha.reset(null);
+    recaptcha.markAsUntouched();
+    this.captchaResetMessage = 'Novo desafio pronto. Marque a caixa novamente; seus dados continuam preenchidos.';
   }
 
   get invalidFieldNames(): string[] {
@@ -143,6 +152,37 @@ export class RegisterComponent implements OnInit, OnDestroy {
         return control.enabled && control.invalid;
       })
       .map(([, label]) => label);
+  }
+
+  private handleRegistrationFailure(error: unknown): void {
+    const message = this.getErrorMessage(error);
+
+    if (message.toLowerCase().includes('recaptcha')) {
+      this.resetRecaptcha();
+      this._toastr.error('O reCAPTCHA expirou ou já foi usado. Marque a caixa novamente; seus dados foram preservados.');
+      return;
+    }
+
+    this._toastr.error(message);
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (Array.isArray(error)) {
+      return error.join(' ') || 'Não foi possível criar sua conta agora.';
+    }
+
+    if (typeof error === 'string') {
+      return error;
+    }
+
+    const candidate = error as { messages?: unknown; message?: unknown } | null;
+    if (Array.isArray(candidate?.messages)) {
+      return candidate.messages.join(' ') || 'Não foi possível criar sua conta agora.';
+    }
+
+    return typeof candidate?.message === 'string'
+      ? candidate.message
+      : 'Não foi possível criar sua conta agora.';
   }
 
   getAddressByPostalCode(postalCode: string) {
