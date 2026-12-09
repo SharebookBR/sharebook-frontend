@@ -1,11 +1,17 @@
-<form [formGroup]="formGroup" class="registration-form container form-horizontal" (ngSubmit)="registerUser()">
+<form #registrationForm [formGroup]="formGroup" class="registration-form container form-horizontal" (ngSubmit)="registerUser()">
   <header class="registration-form__intro">
     <app-account-journey [currentStep]="1"></app-account-journey>
     <h1>Crie sua conta</h1>
     <p>Primeiro, crie sua conta. Depois confirme seu e-mail e entre no Sharebook.</p>
+    <ol class="registration-form__steps" aria-label="Progresso do cadastro">
+      <li [class.active]="currentStep === 1" [class.done]="currentStep > 1">1. Sua conta</li>
+      <li [class.active]="currentStep === 2" [class.done]="currentStep > 2">2. Endereço</li>
+      <li [class.active]="currentStep === 3">3. Finalizar</li>
+    </ol>
   </header>
   <div class="form-row">
     <div class="col">
+      @if (currentStep === 1) {
       <div class="form-group col-md-6 offset-md-3 mb-2">
         <label class="col-form-label" for="name">Nome</label>
         <div class="input-group">
@@ -179,6 +185,8 @@
         }
       </div>
 
+      }
+      @if (currentStep === 2) {
       <div class="form-group col-md-6 offset-md-3 mb-2">
         <label class="col-form-label" for="postalCode">CEP</label>
         <div class="input-group">
@@ -345,6 +353,9 @@
           </div>
         }
       </div>
+      }
+
+      @if (currentStep === 3) {
       <div class="form-group col-md-6 offset-md-3 mb-2">
         <div class="form-check">
           <input class="form-check-input" type="checkbox" formControlName="allowSendingEmail" id="allowSendingEmail" />
@@ -361,17 +372,19 @@
             type="checkbox"
             formControlName="acceptTermOfUse"
             id="defaultCheck2"
-            required
-            defaultCheck2
+            [attr.aria-invalid]="formGroup.controls['acceptTermOfUse'].touched && formGroup.controls['acceptTermOfUse'].invalid"
             />
           <label class="form-check-label" for="defaultCheck2">
-            Aceito os <a routerLink="/termos-de-uso">termos de uso</a>
+            Aceito os <a href="/termos-de-uso" target="_blank" rel="noopener">termos de uso</a>
           </label>
+          @if (formGroup.controls['acceptTermOfUse'].touched && formGroup.controls['acceptTermOfUse'].invalid) {
+            <small class="form-text text-danger">Para criar sua conta, aceite os Termos de Uso.</small>
+          }
         </div>
       </div>
 
       <div class="form-group col-md-6 offset-md-3 mb-2">
-        <div class="registration-form__captcha">
+        <div id="recaptcha-field" class="registration-form__captcha" tabindex="-1">
           <re-captcha formControlName="recaptchaReactive"></re-captcha>
         </div>
         <div class="registration-form__captcha-actions">
@@ -393,6 +406,7 @@
           }
         </div>
       </div>
+      }
 
       <div class="form-group col-md-6 offset-md-3">
         <div class="text-center">
@@ -401,14 +415,17 @@
               Confira: {{ invalidFieldNames.join(', ') }}.
             </p>
           }
-          <button
-            type="submit"
-            mat-flat-button
-            color="primary"
-            style="padding-left: 50px; padding-right: 50px"
-            >
-            Criar conta e continuar
-          </button>
+          @if (currentStep === 1) {
+            <button type="button" mat-flat-button color="primary" (click)="nextStep()">Continuar</button>
+          }
+          @if (currentStep === 2) {
+            <button type="button" mat-button color="primary" (click)="previousStep()">Voltar</button>
+            <button type="button" mat-flat-button color="primary" (click)="nextStep()">Continuar</button>
+          }
+          @if (currentStep === 3) {
+            <button type="button" mat-button color="primary" (click)="previousStep()">Voltar</button>
+            <button type="submit" mat-flat-button color="primary">Criar conta e continuar</button>
+          }
           <button [routerLink]="['/login']" mat-button color="primary">Cancelar</button>
         </div>
       </div>

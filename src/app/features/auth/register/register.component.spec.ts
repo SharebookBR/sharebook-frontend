@@ -120,6 +120,8 @@ describe('RegisterComponent', () => {
     });
 
     component.resetRecaptcha();
+    component.currentStep = 3;
+    fixture.detectChanges();
 
     expect(component.formGroup.controls['recaptchaReactive'].value).toBeNull();
     expect(component.formGroup.controls['name'].value).toBe('Raffa Teste');
@@ -166,6 +168,8 @@ describe('RegisterComponent', () => {
     spyOn(addressService, 'getAddressByPostalCode').and.returnValue(
       of({ erro: true }).pipe(map((data) => addressService.convertResponseToAddress(data)))
     );
+    completeFirstStep(component);
+    component.nextStep();
     fixture.detectChanges();
 
     const postalCode = debugElement.query(By.css('#postalCode')).nativeElement;
@@ -194,6 +198,8 @@ describe('RegisterComponent', () => {
         gia: '1004',
       }).pipe(map((data) => addressService.convertResponseToAddress(data)))
     );
+    completeFirstStep(component);
+    component.nextStep();
     fixture.detectChanges();
 
     const postalCode = debugElement.query(By.css('#postalCode')).nativeElement;
@@ -207,4 +213,36 @@ describe('RegisterComponent', () => {
     expect(debugElement.query(By.css('#state')).nativeElement.value).toBe('SP');
     expect(debugElement.query(By.css('#country')).nativeElement.value).toBe('Brasil');
   });
+
+  it('requires accepting the Terms of Use before completing the last step', () => {
+    component.currentStep = 3;
+    component.formGroup.controls['recaptchaReactive'].setValue('valid-token');
+    component.nextStep();
+    fixture.detectChanges();
+
+    expect(component.formGroup.controls['acceptTermOfUse'].hasError('required')).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Para criar sua conta, aceite os Termos de Uso.');
+  });
+
+  it('keeps the data typed in the first step when moving to the address step', () => {
+    completeFirstStep(component);
+
+    component.nextStep();
+    fixture.detectChanges();
+
+    expect(component.currentStep).toBe(2);
+    expect(component.formGroup.controls['email'].value).toBe('raffa@example.com');
+    expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
+  });
 });
+
+function completeFirstStep(component: RegisterComponent): void {
+  component.formGroup.patchValue({
+    name: 'Raffa Teste',
+    age: 30,
+    email: 'raffa@example.com',
+    password: 'segredo',
+    confirmPassword: 'segredo',
+    phone: '(11) 99999-9999',
+  });
+}

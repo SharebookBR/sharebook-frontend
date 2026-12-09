@@ -12,6 +12,7 @@ import { PlatformService } from './core/services/platform/platform.service';
     standalone: false
 })
 export class AppComponent implements OnInit {
+  showBottomNav = true;
   constructor(
     private _router: Router,
     private _viewportScroller: ViewportScroller,
@@ -19,13 +20,20 @@ export class AppComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.setBottomNavVisibility(this._router.url);
     this._router.events
       .pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe(() => {
+      .subscribe((event) => {
+        const url = (event as NavigationEnd).urlAfterRedirects;
+        this.setBottomNavVisibility(url);
         setTimeout(() => {
           this._viewportScroller.scrollToPosition([0, 0]);
           this._platform.scrollToTop();
         }, 0);
       });
+  }
+
+  private setBottomNavVisibility(url: string): void {
+    this.showBottomNav = !url.startsWith('/register') && !url.startsWith('/confirmar-email');
   }
 }

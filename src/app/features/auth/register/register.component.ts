@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, ViewChild } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -26,12 +26,21 @@ import { Address } from 'src/app/core/models/address';
     standalone: false
 })
 export class RegisterComponent implements OnInit, OnDestroy {
+  @ViewChild('registrationForm') registrationForm?: ElementRef<HTMLFormElement>;
+
   formGroup: UntypedFormGroup;
   address = new Address();
   isGettingAddress: boolean;
   isMinor = false;
   attemptedSubmit = false;
   captchaResetMessage = '';
+  currentStep = 1;
+
+  private readonly stepFields: Record<number, string[]> = {
+    1: ['name', 'age', 'parentEmail', 'email', 'password', 'confirmPassword', 'phone'],
+    2: ['postalCode', 'street', 'number', 'neighborhood', 'city', 'state', 'country'],
+    3: ['acceptTermOfUse', 'recaptchaReactive'],
+  };
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -62,7 +71,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         state: ['', [Validators.required]],
         country: ['', [Validators.required]],
         allowSendingEmail: [false, null],
-        acceptTermOfUse: [false, null],
+        acceptTermOfUse: [false, Validators.requiredTrue],
         recaptchaReactive: new UntypedFormControl(null, Validators.required),
       },
       {
@@ -88,6 +97,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (this.formGroup.invalid) {
       this.attemptedSubmit = true;
       this.formGroup.markAllAsTouched();
+      this.moveToFirstInvalidStep();
       return;
     }
 
@@ -119,6 +129,24 @@ export class RegisterComponent implements OnInit, OnDestroy {
         );
   }
 
+  nextStep(): void {
+    const invalidField = this.firstInvalidField(this.currentStep);
+    if (invalidField) {
+      this.attemptedSubmit = true;
+      this.stepFields[this.currentStep].forEach(name => this.formGroup.controls[name].markAsTouched());
+      this.focusField(invalidField);
+      return;
+    }
+
+    this.currentStep++;
+    this.focusField(this.stepFields[this.currentStep][0]);
+  }
+
+  previousStep(): void {
+    this.currentStep--;
+    this.focusField(this.stepFields[this.currentStep][0]);
+  }
+
   resetRecaptcha(): void {
     // Reset only the CAPTCHA control. Everything the person already typed stays in the form.
     const recaptcha = this.formGroup.controls['recaptchaReactive'];
@@ -143,6 +171,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       city: 'cidade',
       state: 'estado',
       country: 'país',
+      acceptTermOfUse: 'aceite dos Termos de Uso',
       recaptchaReactive: 'reCAPTCHA',
     };
 
@@ -164,6 +193,37 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
 
     this._toastr.error(message);
+  }
+
+  private moveToFirstInvalidStep(): void {
+    const step = Object.keys(this.stepFields)
+      .map(Number)
+      .find(candidate => this.firstInvalidField(candidate));
+
+    if (!step) return;
+
+    this.currentStep = step;
+    this.focusField(this.firstInvalidField(step)!);
+  }
+
+  private firstInvalidField(step: number): string | undefined {
+    return this.stepFields[step].find(name => {
+      const control = this.formGroup.controls[name];
+      return control.enabled && control.invalid;
+    });
+  }
+
+  private focusField(name: string): void {
+    setTimeout(() => {
+      const selector = name === 'recaptchaReactive'
+        ? '#recaptcha-field'
+        : `[formControlName="${name}"]`;
+      const element = this.registrationForm?.nativeElement.querySelector<HTMLElement>(selector);
+      if (!element) return;
+
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.focus({ preventScroll: true });
+    });
   }
 
   private getErrorMessage(error: unknown): string {
