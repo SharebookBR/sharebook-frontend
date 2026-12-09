@@ -1,11 +1,8 @@
 <main class="email-confirmation container">
   <app-account-journey [currentStep]="2"></app-account-journey>
 
-  @if (state === 'pending') {
-    <section class="email-confirmation__card">
-      <h1>Confirme seu e-mail</h1>
-      <p>{{ message }}</p>
-      <p class="email-confirmation__hint">Você decide quando receber o código. Depois de confirmar, já pode entrar e compartilhar livros.</p>
+  <section class="email-confirmation__card">
+    <h1>Confirme seu e-mail</h1>
 
       @if (hasKnownEmail) {
         <div class="email-confirmation__destination">
@@ -50,16 +47,6 @@
         {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar e entrar' }}
       </button>
       <a class="email-confirmation__login-link" mat-button routerLink="/login">Já confirmou? Entrar</a>
-    </section>
-  }
-
-  @if (state === 'success') {
-    <section class="email-confirmation__card">
-      <h1>Tudo pronto!</h1>
-      <p>{{ message }}</p>
-      <p class="email-confirmation__hint">Seu e-mail está confirmado. Agora você já pode doar, pedir e descobrir livros.</p>
-      <a mat-flat-button color="primary" routerLink="/login">Entrar e explorar livros</a>
-    </section>
-  }
+  </section>
 
 </main>

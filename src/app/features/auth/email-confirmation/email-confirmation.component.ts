@@ -22,8 +22,6 @@ import * as AppConst from 'src/app/core/utils/app.const';
 export class EmailConfirmationComponent implements OnInit, OnDestroy {
   @ViewChild('confirmationCode') private _confirmationCode?: ElementRef<HTMLInputElement>;
 
-  public state: 'pending' | 'success' = 'pending';
-  public message = 'Sua conta está criada. Quando estiver pronto, escolha enviar um código para confirmar seu e-mail.';
   public error = '';
   public isSendingCode = false;
   public isConfirmingCode = false;
@@ -56,14 +54,9 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     const state = this._router.getCurrentNavigation()?.extras.state ?? this._location.getState();
     const navigationEmail = this.getStateValue(state, 'email')
       ?? this._browserStorage.getSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
-    const pendingLogin = this.getStateValue(state, 'pendingLogin');
     if (typeof navigationEmail === 'string') {
       this.emailControl.setValue(navigationEmail);
       this.hasKnownEmail = true;
-    }
-
-    if (pendingLogin === true) {
-      this.message = 'Sua conta já existe. Confirme seu e-mail para entrar no Sharebook.';
     }
 
     this.codeControl.disable();

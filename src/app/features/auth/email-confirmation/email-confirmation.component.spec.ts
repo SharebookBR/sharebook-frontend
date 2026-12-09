@@ -52,6 +52,7 @@ describe('EmailConfirmationComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Envie o código acima para liberar este campo.');
     expect(fixture.nativeElement.textContent).toContain('Confirmar e entrar');
     expect(fixture.nativeElement.textContent).toContain('Etapa 2 de 2');
+    expect(fixture.nativeElement.textContent).not.toContain('Sua conta está criada');
   });
 
   it('uses the e-mail retained for confirmation instead of asking for it again', () => {
