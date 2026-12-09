@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 
 test('home page carrega com o título e o header do ShareBook', async ({ page }) => {
   await page.goto('/');
@@ -20,6 +20,10 @@ test('rota inexistente mostra a página de não encontrado', async ({ page }) =>
 
 test('página de registro renderiza o formulário com reCAPTCHA', async ({ page }) => {
   await page.goto('/register');
+  await completeAccountStep(page);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await completeAddressStep(page);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
 
   await expect(page.locator('app-form form')).toBeVisible();
   // Verifica presença, não visibilidade: o widget do reCAPTCHA só ganha
@@ -28,3 +32,33 @@ test('página de registro renderiza o formulário com reCAPTCHA', async ({ page 
   // em ambientes de rede restrita (sandboxes de CI, por exemplo).
   await expect(page.locator('re-captcha')).toBeAttached();
 });
+
+test('cadastro só mostra erros dos campos da etapa visível', async ({ page }) => {
+  await page.goto('/register');
+  await completeAccountStep(page);
+
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+
+  await expect(page.locator('#postalCode')).toBeVisible();
+  await expect(page.locator('.registration-form__validation')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Confira: CEP');
+});
+
+async function completeAccountStep(page: Page): Promise<void> {
+  await page.locator('#name').fill('Raffa Cabo Frio');
+  await page.locator('#age').fill('48');
+  await page.locator('#email').fill('raffa+e2e@example.com');
+  await page.locator('#password').fill('segredo');
+  await page.locator('#confirmPassword').fill('segredo');
+  await page.locator('#phone').fill('22988317391');
+}
+
+async function completeAddressStep(page: Page): Promise<void> {
+  await page.locator('#postalCode').fill('01310940');
+  await page.locator('#street').fill('Avenida Paulista');
+  await page.locator('#number').fill('900');
+  await page.locator('#neighborhood').fill('Bela Vista');
+  await page.locator('#city').fill('São Paulo');
+  await page.locator('#state').fill('SP');
+  await page.locator('#country').fill('Brasil');
+}

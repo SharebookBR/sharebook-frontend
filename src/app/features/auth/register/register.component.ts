@@ -156,6 +156,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
   }
 
   get invalidFieldNames(): string[] {
+    return this.invalidFieldNamesForStep(this.currentStep);
+  }
+
+  private invalidFieldNamesForStep(step: number): string[] {
     const labels: Record<string, string> = {
       name: 'nome',
       age: 'idade',
@@ -175,12 +179,12 @@ export class RegisterComponent implements OnInit, OnDestroy {
       recaptchaReactive: 'reCAPTCHA',
     };
 
-    return Object.entries(labels)
-      .filter(([name]) => {
+    return this.stepFields[step]
+      .filter(name => {
         const control = this.formGroup.controls[name];
         return control.enabled && control.invalid;
       })
-      .map(([, label]) => label);
+      .map(name => labels[name]);
   }
 
   private handleRegistrationFailure(error: unknown): void {

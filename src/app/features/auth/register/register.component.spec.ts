@@ -234,6 +234,30 @@ describe('RegisterComponent', () => {
     expect(component.formGroup.controls['email'].value).toBe('raffa@example.com');
     expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
   });
+
+  it('does not report address fields while the person is completing the account step', () => {
+    completeFirstStep(component);
+
+    component.nextStep();
+    fixture.detectChanges();
+
+    expect(component.currentStep).toBe(2);
+    expect(fixture.nativeElement.textContent).not.toContain('Confira: CEP');
+    expect(fixture.nativeElement.textContent).not.toContain('logradouro');
+    expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
+  });
+
+  it('reports only the visible address fields when trying to continue the address step', () => {
+    completeFirstStep(component);
+    component.nextStep();
+
+    component.nextStep();
+    fixture.detectChanges();
+
+    expect(component.currentStep).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('Confira: CEP, logradouro');
+    expect(fixture.nativeElement.textContent).not.toContain('aceite dos Termos de Uso');
+  });
 });
 
 function completeFirstStep(component: RegisterComponent): void {
