@@ -77,7 +77,7 @@ describe('EmailConfirmationComponent', () => {
     expect(userServiceMock.sendEmailConfirmationCode).toHaveBeenCalledWith('pessoa@exemplo.com');
     expect(component.hasSentCode).toBeTrue();
     expect(component.codeControl.enabled).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 10 minutos.');
+    expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 30 minutos.');
   });
 
   it('shows a temporary success message and waits 30 seconds before allowing another code', fakeAsync(() => {

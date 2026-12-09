@@ -30,7 +30,7 @@
         <label for="confirmation-code">Código de 6 dígitos</label>
         <input #confirmationCode id="confirmation-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [formControl]="codeControl" placeholder="000000">
         @if (hasSentCode) {
-          <small class="email-confirmation__hint">Código enviado. Ele vale por 10 minutos.</small>
+          <small class="email-confirmation__hint">Código enviado. Ele vale por 30 minutos.</small>
         } @else {
           <small class="email-confirmation__hint">Envie o código acima para liberar este campo.</small>
         }
