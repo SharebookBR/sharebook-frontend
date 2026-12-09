@@ -64,6 +64,33 @@ test('confirmação de e-mail confirma o envio e segura o reenvio por 30 segundo
   await expect(sendButton).toHaveText('Enviar outro código (29s)');
 });
 
+test('confirmação cria a sessão e leva a pessoa para a vitrine', async ({ page }) => {
+  await page.route('**/Account/ResendEmailConfirmation', async route => {
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ successMessage: 'Código enviado.' }) });
+  });
+  await page.route('**/Account/ConfirmEmail/', async route => {
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        value: {
+          authenticated: true,
+          accessToken: 'token-after-confirmation',
+          userId: 'user-after-confirmation',
+        },
+      }),
+    });
+  });
+  await page.goto('/confirmar-email');
+  await page.locator('#confirmation-email').fill('raffa+session@example.com');
+  await page.locator('.email-confirmation__card button').first().click();
+  await page.locator('#confirmation-code').fill('123456');
+  await page.getByRole('button', { name: 'Confirmar e continuar' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('shareBookUser'))).toContain('token-after-confirmation');
+});
+
 async function completeAccountStep(page: Page): Promise<void> {
   await page.locator('#name').fill('Raffa Cabo Frio');
   await page.locator('#age').fill('48');

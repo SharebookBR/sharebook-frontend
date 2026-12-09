@@ -3,11 +3,6 @@
     <app-account-journey [currentStep]="1"></app-account-journey>
     <h1>Crie sua conta</h1>
     <p>Primeiro, crie sua conta. Depois confirme seu e-mail e entre no Sharebook.</p>
-    <ol class="registration-form__steps" aria-label="Progresso do cadastro">
-      <li [class.active]="currentStep === 1" [class.done]="currentStep > 1">1. Sua conta</li>
-      <li [class.active]="currentStep === 2" [class.done]="currentStep > 2">2. Endereço</li>
-      <li [class.active]="currentStep === 3">3. Finalizar</li>
-    </ol>
   </header>
   <div class="form-row">
     <div class="col">

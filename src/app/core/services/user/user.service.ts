@@ -34,11 +34,8 @@ export class UserService {
   register(user: User) {
     return this._http.post<any>(`${this.config.apiEndpoint}/Account/Register`, user).pipe(
       map((response) => {
-        // login successful if there's a jwt token in the response
         if (response.authenticated) {
-          // store user details and jwt token in local storage to keep user logged in between page refreshes
-          this._browserStorage.setItem('shareBookUser', JSON.stringify(response));
-          this.setLoggedUser(response);
+          this.persistAuthenticatedUser(response);
         }
         return response;
       })
@@ -71,7 +68,14 @@ export class UserService {
   }
 
   confirmEmail(email: string, code: string) {
-    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { email, code });
+    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmail/`, { email, code }).pipe(
+      map((response) => {
+        if (response?.value?.authenticated) {
+          this.persistAuthenticatedUser(response.value);
+        }
+        return response;
+      })
+    );
   }
 
   sendEmailConfirmationCode(email: string) {
@@ -84,6 +88,11 @@ export class UserService {
 
   setLoggedUser(user: User | null) {
     this._subject.next(user);
+  }
+
+  private persistAuthenticatedUser(user: any): void {
+    this._browserStorage.setItem('shareBookUser', JSON.stringify(user));
+    this.setLoggedUser(user);
   }
 
   getLoggedUser(): Observable<any> {

@@ -72,6 +72,7 @@ describe('RegisterComponent', () => {
     expect(journey.nativeElement.textContent).toContain('Conta');
     expect(journey.nativeElement.textContent).toContain('E-mail');
     expect(journey.nativeElement.textContent).toContain('Começar');
+    expect(debugElement.query(By.css('.registration-form__steps'))).toBeNull();
   });
 
   it('confirmPassword field validity', () => {

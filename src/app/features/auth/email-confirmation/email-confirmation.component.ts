@@ -131,10 +131,15 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe((response) => {
-        this.state = 'success';
-        this.message = response?.successMessage || 'E-mail confirmado com sucesso.';
+        if (!response?.value?.authenticated) {
+          this.error = 'Não foi possível iniciar sua sessão agora. Tente confirmar o código novamente.';
+          this.isConfirmingCode = false;
+          return;
+        }
+
         this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
         this.isConfirmingCode = false;
+        this._router.navigate(['/']);
       });
   }
 

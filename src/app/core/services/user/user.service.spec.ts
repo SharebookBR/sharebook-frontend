@@ -133,15 +133,24 @@ describe('UserService', () => {
     }
   ));
 
-  it('confirmEmail: PUTs the e-mail and six-digit code', inject(
+  it('confirmEmail: persists the session returned after validating the six-digit code', inject(
     [HttpTestingController, UserService],
     (httpMock: HttpTestingController, service: UserService) => {
-      service.confirmEmail('reader@example.com', '123456').subscribe();
+      const received: any[] = [];
+      service.getLoggedUser().subscribe(user => received.push(user));
+      let resolved: any;
+      service.confirmEmail('reader@example.com', '123456').subscribe(response => resolved = response);
 
       const req = httpMock.expectOne(`${config.apiEndpoint}/Account/ConfirmEmail/`);
       expect(req.request.method).toBe('PUT');
       expect(req.request.body).toEqual({ email: 'reader@example.com', code: '123456' });
-      req.flush({ success: true });
+      const session = { authenticated: true, accessToken: 'token-after-confirmation', userId: '3' };
+      const response = { success: true, value: session };
+      req.flush(response);
+
+      expect(resolved).toEqual(response);
+      expect(getStoredUser(storageKey)).toEqual(session);
+      expect(received).toEqual([session]);
     }
   ));
 

@@ -1,10 +1,14 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of } from 'rxjs';
 
 import { UserService } from 'src/app/core/services/user/user.service';
-import { BrowserStorageService } from 'src/app/core/services/platform/browser-storage.service';
+import {
+  BrowserStorageService,
+  PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
+} from 'src/app/core/services/platform/browser-storage.service';
 import { AccountJourneyComponent } from 'src/app/shared/account-journey/account-journey.component';
 import { EmailConfirmationComponent } from './email-confirmation.component';
 
@@ -15,7 +19,9 @@ describe('EmailConfirmationComponent', () => {
     sendEmailConfirmationCode: jasmine.createSpy('sendEmailConfirmationCode').and.returnValue(
       of({ successMessage: 'Enviamos um código para o seu e-mail.' })
     ),
-    confirmEmail: jasmine.createSpy('confirmEmail'),
+    confirmEmail: jasmine.createSpy('confirmEmail').and.returnValue(of({
+      value: { authenticated: true, accessToken: 'token-after-confirmation' }
+    })),
   };
   const browserStorageMock = {
     getSessionItem: jasmine.createSpy('getSessionItem').and.returnValue(null),
@@ -94,4 +100,19 @@ describe('EmailConfirmationComponent', () => {
     tick(300);
     expect(component.sendFeedback).toBe('');
   }));
+
+  it('takes the person straight to the showcase after the code creates a session', () => {
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate');
+    component.emailControl.setValue('pessoa@exemplo.com');
+    component.codeControl.enable();
+    component.codeControl.setValue('123456');
+    component.hasSentCode = true;
+
+    component.confirmCode();
+
+    expect(userServiceMock.confirmEmail).toHaveBeenCalledWith('pessoa@exemplo.com', '123456');
+    expect(browserStorageMock.removeSessionItem).toHaveBeenCalledWith(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
 });
