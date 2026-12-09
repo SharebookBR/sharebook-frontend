@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of } from 'rxjs';
@@ -39,6 +39,8 @@ describe('EmailConfirmationComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => fixture.destroy());
+
   it('keeps the code field unavailable until the person asks to send it', () => {
     expect(component.codeControl.disabled).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Envie o código acima para liberar este campo.');
@@ -68,4 +70,28 @@ describe('EmailConfirmationComponent', () => {
     expect(component.codeControl.enabled).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 10 minutos.');
   });
+
+  it('shows a temporary success message and waits 30 seconds before allowing another code', fakeAsync(() => {
+    component.emailControl.setValue('pessoa@exemplo.com');
+
+    component.sendCode();
+    fixture.detectChanges();
+
+    const sendButton = fixture.nativeElement.querySelector('.email-confirmation__card button') as HTMLButtonElement;
+    expect(component.resendCooldownSeconds).toBe(30);
+    expect(sendButton.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Enviamos um código para o seu e-mail.');
+    expect(fixture.nativeElement.textContent).toContain('Enviar outro código (30s)');
+
+    tick(1000);
+    expect(component.resendCooldownSeconds).toBe(29);
+
+    tick(29000);
+    expect(component.resendCooldownSeconds).toBe(0);
+
+    tick(4000);
+    expect(component.isSendFeedbackVisible).toBeFalse();
+    tick(300);
+    expect(component.sendFeedback).toBe('');
+  }));
 });

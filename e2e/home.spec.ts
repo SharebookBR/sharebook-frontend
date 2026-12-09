@@ -44,6 +44,26 @@ test('cadastro só mostra erros dos campos da etapa visível', async ({ page }) 
   await expect(page.locator('body')).not.toContainText('Confira: CEP');
 });
 
+test('confirmação de e-mail confirma o envio e segura o reenvio por 30 segundos', async ({ page }) => {
+  await page.route('**/Account/ResendEmailConfirmation', async route => {
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ successMessage: 'Código enviado para o seu e-mail.' }),
+    });
+  });
+  await page.goto('/confirmar-email');
+  await page.locator('#confirmation-email').fill('raffa+confirmacao@example.com');
+
+  const sendButton = page.locator('.email-confirmation__card button').first();
+  await sendButton.click();
+
+  await expect(page.locator('.email-confirmation__send-feedback')).toHaveText('Código enviado para o seu e-mail.');
+  await expect(sendButton).toBeDisabled();
+  await expect(sendButton).toHaveText('Enviar outro código (30s)');
+  await page.waitForTimeout(1000);
+  await expect(sendButton).toHaveText('Enviar outro código (29s)');
+});
+
 async function completeAccountStep(page: Page): Promise<void> {
   await page.locator('#name').fill('Raffa Cabo Frio');
   await page.locator('#age').fill('48');

@@ -20,9 +20,14 @@
         }
       }
 
-      <button mat-flat-button color="primary" type="button" (click)="sendCode()" [disabled]="isSendingCode">
-        {{ isSendingCode ? 'Enviando…' : hasSentCode ? 'Enviar outro código' : 'Enviar código por e-mail' }}
+      <button mat-flat-button color="primary" type="button" (click)="sendCode()" [disabled]="isSendingCode || resendCooldownSeconds > 0">
+        {{ isSendingCode ? 'Enviando…' : resendCooldownSeconds > 0 ? 'Enviar outro código (' + resendCooldownSeconds + 's)' : hasSentCode ? 'Enviar outro código' : 'Enviar código por e-mail' }}
       </button>
+      @if (sendFeedback) {
+        <p class="email-confirmation__send-feedback" [class.is-visible]="isSendFeedbackVisible" role="status" aria-live="polite">
+          {{ sendFeedback }}
+        </p>
+      }
 
       <div class="email-confirmation__code" [class.is-waiting]="!hasSentCode">
         <label for="confirmation-code">Código de 6 dígitos</label>

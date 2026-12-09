@@ -29,6 +29,9 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
   public isConfirmingCode = false;
   public hasSentCode = false;
   public hasKnownEmail = false;
+  public resendCooldownSeconds = 0;
+  public sendFeedback = '';
+  public isSendFeedbackVisible = false;
   public emailControl = new UntypedFormControl('', [
     Validators.required,
     Validators.pattern(AppConst.emailPattern)
@@ -38,6 +41,9 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     Validators.pattern('^[0-9]{6}$')
   ]);
   private _destroy$ = new Subject<void>();
+  private _resendCooldownTimer?: ReturnType<typeof setInterval>;
+  private _sendFeedbackTimer?: ReturnType<typeof setTimeout>;
+  private _sendFeedbackRemovalTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private _router: Router,
@@ -64,6 +70,10 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
   }
 
   sendCode() {
+    if (this.resendCooldownSeconds > 0) {
+      return;
+    }
+
     if (this.emailControl.invalid) {
       this.emailControl.markAsTouched();
       return;
@@ -86,11 +96,12 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe((response) => {
-        this.message = response?.successMessage || 'Enviamos um código para o seu e-mail.';
+        this.showSendFeedback(response?.successMessage || 'Código enviado para o seu e-mail.');
         this.hasSentCode = true;
         this.codeControl.enable();
         this.codeControl.reset();
         this.isSendingCode = false;
+        this.startResendCooldown();
         setTimeout(() => this._confirmationCode?.nativeElement.focus());
       });
   }
@@ -143,7 +154,49 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     return (state as Record<string, unknown>)[key];
   }
 
+  private startResendCooldown(): void {
+    this.stopResendCooldown();
+    this.resendCooldownSeconds = 30;
+    this._resendCooldownTimer = setInterval(() => {
+      this.resendCooldownSeconds--;
+      if (this.resendCooldownSeconds <= 0) {
+        this.stopResendCooldown();
+      }
+    }, 1000);
+  }
+
+  private stopResendCooldown(): void {
+    if (this._resendCooldownTimer) {
+      clearInterval(this._resendCooldownTimer);
+      this._resendCooldownTimer = undefined;
+    }
+    this.resendCooldownSeconds = 0;
+  }
+
+  private showSendFeedback(message: string): void {
+    if (this._sendFeedbackTimer) {
+      clearTimeout(this._sendFeedbackTimer);
+    }
+    if (this._sendFeedbackRemovalTimer) {
+      clearTimeout(this._sendFeedbackRemovalTimer);
+    }
+
+    this.sendFeedback = message;
+    this.isSendFeedbackVisible = true;
+    this._sendFeedbackTimer = setTimeout(() => {
+      this.isSendFeedbackVisible = false;
+      this._sendFeedbackRemovalTimer = setTimeout(() => this.sendFeedback = '', 300);
+    }, 4000);
+  }
+
   ngOnDestroy() {
+    this.stopResendCooldown();
+    if (this._sendFeedbackTimer) {
+      clearTimeout(this._sendFeedbackTimer);
+    }
+    if (this._sendFeedbackRemovalTimer) {
+      clearTimeout(this._sendFeedbackRemovalTimer);
+    }
     this._destroy$.next();
     this._destroy$.complete();
   }

@@ -30,6 +30,20 @@
   font-size: 14px;
 }
 
+.email-confirmation__send-feedback {
+  margin: 10px 0 0;
+  color: #247a43 !important;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.email-confirmation__send-feedback.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .email-confirmation__destination {
   display: flex;
   flex-direction: column;
