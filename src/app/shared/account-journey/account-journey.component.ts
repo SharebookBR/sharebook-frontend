@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
   standalone: false,
 })
 export class AccountJourneyComponent {
-  @Input() currentStep: 1 | 2 | 3 = 1;
+  @Input() currentStep: 1 | 2 = 1;
 
   isComplete(step: number): boolean {
     return step < this.currentStep;

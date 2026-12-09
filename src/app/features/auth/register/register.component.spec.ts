@@ -68,10 +68,10 @@ describe('RegisterComponent', () => {
   it('shows the first step of the account journey before the form', () => {
     const journey = debugElement.query(By.css('app-account-journey'));
 
-    expect(journey.nativeElement.textContent).toContain('Etapa 1 de 3');
-    expect(journey.nativeElement.textContent).toContain('Conta');
-    expect(journey.nativeElement.textContent).toContain('E-mail');
-    expect(journey.nativeElement.textContent).toContain('Começar');
+    expect(journey.nativeElement.textContent).toContain('Etapa 1 de 2');
+    expect(journey.nativeElement.textContent).toContain('Cadastro');
+    expect(journey.nativeElement.textContent).toContain('Confirme o e-mail');
+    expect(journey.nativeElement.textContent).not.toContain('Começar');
     expect(debugElement.query(By.css('.registration-form__steps'))).toBeNull();
   });
 
@@ -121,7 +121,6 @@ describe('RegisterComponent', () => {
     });
 
     component.resetRecaptcha();
-    component.currentStep = 3;
     fixture.detectChanges();
 
     expect(component.formGroup.controls['recaptchaReactive'].value).toBeNull();
@@ -169,8 +168,6 @@ describe('RegisterComponent', () => {
     spyOn(addressService, 'getAddressByPostalCode').and.returnValue(
       of({ erro: true }).pipe(map((data) => addressService.convertResponseToAddress(data)))
     );
-    completeFirstStep(component);
-    component.nextStep();
     fixture.detectChanges();
 
     const postalCode = debugElement.query(By.css('#postalCode')).nativeElement;
@@ -199,8 +196,6 @@ describe('RegisterComponent', () => {
         gia: '1004',
       }).pipe(map((data) => addressService.convertResponseToAddress(data)))
     );
-    completeFirstStep(component);
-    component.nextStep();
     fixture.detectChanges();
 
     const postalCode = debugElement.query(By.css('#postalCode')).nativeElement;
@@ -215,49 +210,30 @@ describe('RegisterComponent', () => {
     expect(debugElement.query(By.css('#country')).nativeElement.value).toBe('Brasil');
   });
 
-  it('requires accepting the Terms of Use before completing the last step', () => {
-    component.currentStep = 3;
+  it('requires accepting the Terms of Use before creating the account', () => {
     component.formGroup.controls['recaptchaReactive'].setValue('valid-token');
-    component.nextStep();
+    component.registerUser();
     fixture.detectChanges();
 
     expect(component.formGroup.controls['acceptTermOfUse'].hasError('required')).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Para criar sua conta, aceite os Termos de Uso.');
   });
 
-  it('keeps the data typed in the first step when moving to the address step', () => {
+  it('shows the account and address fields in one registration screen', () => {
     completeFirstStep(component);
-
-    component.nextStep();
     fixture.detectChanges();
 
-    expect(component.currentStep).toBe(2);
     expect(component.formGroup.controls['email'].value).toBe('raffa@example.com');
     expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
   });
 
-  it('does not report address fields while the person is completing the account step', () => {
-    completeFirstStep(component);
-
-    component.nextStep();
+  it('reports the missing fields from the single registration screen', () => {
+    component.registerUser();
     fixture.detectChanges();
 
-    expect(component.currentStep).toBe(2);
-    expect(fixture.nativeElement.textContent).not.toContain('Confira: CEP');
-    expect(fixture.nativeElement.textContent).not.toContain('logradouro');
+    expect(fixture.nativeElement.textContent).toContain('Confira: nome, idade');
+    expect(fixture.nativeElement.textContent).toContain('CEP');
     expect(debugElement.query(By.css('#postalCode'))).not.toBeNull();
-  });
-
-  it('reports only the visible address fields when trying to continue the address step', () => {
-    completeFirstStep(component);
-    component.nextStep();
-
-    component.nextStep();
-    fixture.detectChanges();
-
-    expect(component.currentStep).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('Confira: CEP, logradouro');
-    expect(fixture.nativeElement.textContent).not.toContain('aceite dos Termos de Uso');
   });
 });
 

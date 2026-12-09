@@ -1,5 +1,5 @@
 <main class="email-confirmation container">
-  <app-account-journey [currentStep]="state === 'success' ? 3 : 2"></app-account-journey>
+  <app-account-journey [currentStep]="2"></app-account-journey>
 
   @if (state === 'pending') {
     <section class="email-confirmation__card">
@@ -47,7 +47,7 @@
       }
 
       <button mat-flat-button color="primary" type="button" (click)="confirmCode()" [disabled]="!hasSentCode || isConfirmingCode">
-        {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar e continuar' }}
+        {{ isConfirmingCode ? 'Confirmando…' : 'Confirmar e entrar' }}
       </button>
       <a class="email-confirmation__login-link" mat-button routerLink="/login">Já confirmou? Entrar</a>
     </section>

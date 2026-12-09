@@ -50,6 +50,8 @@ describe('EmailConfirmationComponent', () => {
   it('keeps the code field unavailable until the person asks to send it', () => {
     expect(component.codeControl.disabled).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Envie o código acima para liberar este campo.');
+    expect(fixture.nativeElement.textContent).toContain('Confirmar e entrar');
+    expect(fixture.nativeElement.textContent).toContain('Etapa 2 de 2');
   });
 
   it('uses the e-mail retained for confirmation instead of asking for it again', () => {

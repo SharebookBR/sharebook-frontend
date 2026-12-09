@@ -34,13 +34,12 @@ export class RegisterComponent implements OnInit, OnDestroy {
   isMinor = false;
   attemptedSubmit = false;
   captchaResetMessage = '';
-  currentStep = 1;
 
-  private readonly stepFields: Record<number, string[]> = {
-    1: ['name', 'age', 'parentEmail', 'email', 'password', 'confirmPassword', 'phone'],
-    2: ['postalCode', 'street', 'number', 'neighborhood', 'city', 'state', 'country'],
-    3: ['acceptTermOfUse', 'recaptchaReactive'],
-  };
+  private readonly registrationFields = [
+    'name', 'age', 'parentEmail', 'email', 'password', 'confirmPassword', 'phone',
+    'postalCode', 'street', 'number', 'neighborhood', 'city', 'state', 'country',
+    'acceptTermOfUse', 'recaptchaReactive',
+  ];
 
   private _destroySubscribes$ = new Subject<void>();
 
@@ -97,7 +96,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (this.formGroup.invalid) {
       this.attemptedSubmit = true;
       this.formGroup.markAllAsTouched();
-      this.moveToFirstInvalidStep();
+      const invalidField = this.firstInvalidField();
+      if (invalidField) {
+        this.focusField(invalidField);
+      }
       return;
     }
 
@@ -129,24 +131,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
         );
   }
 
-  nextStep(): void {
-    const invalidField = this.firstInvalidField(this.currentStep);
-    if (invalidField) {
-      this.attemptedSubmit = true;
-      this.stepFields[this.currentStep].forEach(name => this.formGroup.controls[name].markAsTouched());
-      this.focusField(invalidField);
-      return;
-    }
-
-    this.currentStep++;
-    this.focusField(this.stepFields[this.currentStep][0]);
-  }
-
-  previousStep(): void {
-    this.currentStep--;
-    this.focusField(this.stepFields[this.currentStep][0]);
-  }
-
   resetRecaptcha(): void {
     // Reset only the CAPTCHA control. Everything the person already typed stays in the form.
     const recaptcha = this.formGroup.controls['recaptchaReactive'];
@@ -156,10 +140,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
   }
 
   get invalidFieldNames(): string[] {
-    return this.invalidFieldNamesForStep(this.currentStep);
+    return this.invalidRegistrationFieldNames();
   }
 
-  private invalidFieldNamesForStep(step: number): string[] {
+  private invalidRegistrationFieldNames(): string[] {
     const labels: Record<string, string> = {
       name: 'nome',
       age: 'idade',
@@ -179,7 +163,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       recaptchaReactive: 'reCAPTCHA',
     };
 
-    return this.stepFields[step]
+    return this.registrationFields
       .filter(name => {
         const control = this.formGroup.controls[name];
         return control.enabled && control.invalid;
@@ -199,19 +183,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this._toastr.error(message);
   }
 
-  private moveToFirstInvalidStep(): void {
-    const step = Object.keys(this.stepFields)
-      .map(Number)
-      .find(candidate => this.firstInvalidField(candidate));
-
-    if (!step) return;
-
-    this.currentStep = step;
-    this.focusField(this.firstInvalidField(step)!);
-  }
-
-  private firstInvalidField(step: number): string | undefined {
-    return this.stepFields[step].find(name => {
+  private firstInvalidField(): string | undefined {
+    return this.registrationFields.find(name => {
       const control = this.formGroup.controls[name];
       return control.enabled && control.invalid;
     });
