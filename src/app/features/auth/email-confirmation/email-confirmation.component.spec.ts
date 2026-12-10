@@ -65,7 +65,7 @@ describe('EmailConfirmationComponent', () => {
 
     expect(component.emailControl.value).toBe('pessoa@exemplo.com');
     expect(component.hasKnownEmail).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Vamos enviar o código para');
+    expect(fixture.nativeElement.textContent).toContain('Enviamos o código para');
     expect(fixture.nativeElement.querySelector('#confirmation-email')).toBeNull();
   });
 
