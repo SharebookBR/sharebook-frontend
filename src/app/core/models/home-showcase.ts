@@ -13,5 +13,6 @@ export interface ShowcaseBookItem {
 export interface CategoryShowcase {
   id: string;
   name: string;
+  parentName?: string | null;
   books: ShowcaseBookItem[];
 }

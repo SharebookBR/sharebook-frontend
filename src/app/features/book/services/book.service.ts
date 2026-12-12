@@ -128,6 +128,12 @@ export class BookService {
     );
   }
 
+  public getWeeklySurpriseCategory(): Observable<CategoryShowcase | null> {
+    return this._http.get<CategoryShowcase | null>(
+      `${this.config.apiEndpoint}/home/weekly-surprise-category`
+    );
+  }
+
   public getTopDownloadedEbooks(days: number = 30): Observable<ShowcaseBookItem[]> {
     return this._http.get<ShowcaseBookItem[]>(
       `${this.config.apiEndpoint}/home/top-downloaded-ebooks?days=${days}`

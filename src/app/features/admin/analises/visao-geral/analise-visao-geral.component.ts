@@ -24,6 +24,11 @@ interface PhysicalShelfBookMetric {
   impressions: number;
   clicks: number;
 }
+interface HomeShelfEntry {
+  id: string;
+  label: string;
+  books: PhysicalShelfBookMetric[];
+}
 interface EventMetric { eventName: string; count: number; users: number; }
 interface PrelaunchInterestFunnel { startDate: string; clicks: number; conversions: number; }
 interface SearchTermMetric { term: string; count: number; users: number; }
@@ -75,6 +80,8 @@ interface DashboardData {
   eventSummaryPerWeek: Record<string, EventMetric[]>;
   physicalShelfBooks: PhysicalShelfBookMetric[];
   physicalShelfBooksPerWeek: Record<string, PhysicalShelfBookMetric[]>;
+  homeShelfBooks?: Record<string, PhysicalShelfBookMetric[]>;
+  homeShelfBooksPerWeek?: Record<string, Record<string, PhysicalShelfBookMetric[]>>;
   prelaunchInterestFunnel: PrelaunchInterestFunnel;
   searchAnalytics: SearchAnalytics;
   searchConsole?: SearchConsoleAnalytics;
@@ -111,6 +118,15 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   readonly ORANGE_DL = 'rgba(255,165,0,0.5)';
   readonly BORDER = '#29abe2';
   readonly BORDER_OR = '#f0a000';
+  private readonly homeShelfLabels: Record<string, string> = {
+    physical: 'Livros físicos',
+    hunger_games: 'Jogos Vorazes',
+    witches: 'Bruxas & Magia',
+    dangerous_love: 'Amores Perigosos',
+    top_downloads_30d: 'Mais baixados — 30 dias',
+    new_digital: 'Novidades digitais',
+    weekly_surprise: 'Surpresa da semana'
+  };
 
   constructor(private http: HttpClient) {}
 
@@ -231,6 +247,18 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     if (!this.data) return [];
     if (!this.selectedWeek || this.selectedWeek === 'all') return this.data.physicalShelfBooks ?? [];
     return this.data.physicalShelfBooksPerWeek?.[this.selectedWeek] ?? [];
+  }
+
+  get homeShelfEntries(): HomeShelfEntry[] {
+    if (!this.data) return [];
+
+    const booksByShelf = !this.selectedWeek || this.selectedWeek === 'all'
+      ? this.data.homeShelfBooks ?? {}
+      : this.data.homeShelfBooksPerWeek?.[this.selectedWeek] ?? {};
+
+    return Object.entries(this.homeShelfLabels)
+      .map(([id, label]) => ({ id, label, books: booksByShelf[id] ?? [] }))
+      .filter(entry => entry.books.length > 0);
   }
 
   physicalShelfBookCtr(book: PhysicalShelfBookMetric): number {

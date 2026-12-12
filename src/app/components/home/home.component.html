@@ -38,8 +38,8 @@
       [books]="availableBooks"
       moreLink="/buscar/fisico"
       ariaLabel="Livros físicos disponíveis"
-      (bookImpressed)="onPhysicalShelfBookImpression($event)"
-      (bookSelected)="onPhysicalShelfBookClick($event)"
+      (bookImpressed)="onShelfBookImpression('physical', $event)"
+      (bookSelected)="onShelfBookClick('physical', $event)"
     ></app-book-shelf>
   }
 
@@ -51,6 +51,8 @@
       [books]="hungerGamesShowcase"
       [moreLink]="['/tags', 'jogos-vorazes']"
       ariaLabel="Série Jogos Vorazes"
+      (bookImpressed)="onShelfBookImpression('hunger_games', $event)"
+      (bookSelected)="onShelfBookClick('hunger_games', $event)"
     ></app-book-shelf>
   }
 
@@ -69,6 +71,8 @@
       [books]="witchesShowcase"
       [moreLink]="['/categorias', 'ficcao', 'bruxas-magia']"
       ariaLabel="Livros de bruxas e magia"
+      (bookImpressed)="onShelfBookImpression('witches', $event)"
+      (bookSelected)="onShelfBookClick('witches', $event)"
     ></app-book-shelf>
   }
 
@@ -80,26 +84,20 @@
       [books]="dangerousLoveShowcase"
       [moreLink]="['/tags', 'amores-perigosos']"
       ariaLabel="Livros sobre amores perigosos"
+      (bookImpressed)="onShelfBookImpression('dangerous_love', $event)"
+      (bookSelected)="onShelfBookClick('dangerous_love', $event)"
     ></app-book-shelf>
   }
 
-  <!-- MAIS BAIXADOS — ÚLTIMOS 15 DIAS -->
+  <!-- MAIS BAIXADOS — ÚLTIMOS 30 DIAS -->
   @if (topDownloadedEbooks.length > 0) {
     <app-book-shelf
-      title="Mais baixados — últimos 15 dias"
+      title="Mais baixados — últimos 30 dias"
       [books]="topDownloadedEbooks"
       [showDownloadCount]="true"
-      ariaLabel="Livros digitais mais baixados nos últimos 15 dias"
-    ></app-book-shelf>
-  }
-
-  <!-- MAIS BAIXADOS — TODOS OS TEMPOS -->
-  @if (allTimeTopDownloadedEbooks.length > 0) {
-    <app-book-shelf
-      title="Mais baixados — todos os tempos"
-      [books]="allTimeTopDownloadedEbooks"
-      [showDownloadCount]="true"
-      ariaLabel="Livros digitais mais baixados de todos os tempos"
+      ariaLabel="Livros digitais mais baixados nos últimos 30 dias"
+      (bookImpressed)="onShelfBookImpression('top_downloads_30d', $event)"
+      (bookSelected)="onShelfBookClick('top_downloads_30d', $event)"
     ></app-book-shelf>
   }
 
@@ -111,16 +109,20 @@
       moreLink="/livros-digitais/novidades"
       [badgeText]="recentEbooksCount > 0 ? recentEbooksCount + ' novos' : ''"
       ariaLabel="Novidades em livros digitais"
+      (bookImpressed)="onShelfBookImpression('new_digital', $event)"
+      (bookSelected)="onShelfBookClick('new_digital', $event)"
     ></app-book-shelf>
   }
 
-  <!-- CATEGORIAS EM DESTAQUE -->
-  @for (category of categoriesShowcase; track category) {
+  <!-- SURPRESA DA SEMANA — UMA SUBCATEGORIA EDITORIAL -->
+  @if (weeklySurprise && weeklySurprise.books.length > 0) {
     <app-book-shelf
-      [title]="category.name"
-      [books]="category.books"
-      [moreLink]="['/categorias', _categoryService.generateSlug(category.name)]"
-      [ariaLabel]="'Livros da categoria ' + category.name"
+      [title]="'Surpresa da semana · ' + weeklySurprise.name"
+      [books]="weeklySurprise.books"
+      [moreLink]="getWeeklySurpriseLink()"
+      [ariaLabel]="'Livros da categoria ' + weeklySurprise.name"
+      (bookImpressed)="onShelfBookImpression('weekly_surprise', $event)"
+      (bookSelected)="onShelfBookClick('weekly_surprise', $event)"
     ></app-book-shelf>
   }
 

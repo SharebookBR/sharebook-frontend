@@ -22,6 +22,23 @@ const HUNGER_GAMES_SERIES_ORDER = [
   'Amanhecer na Colheita'
 ];
 
+const PRIORITY_PHYSICAL_BOOK_SLUGS = [
+  'a-paciente-silenciosa',
+  'a-menina-que-roubava-livros_copy1',
+  'harry-potter-e-a-pedra-filosofal_copy4',
+  'e-assim-que-acaba_copy1',
+  'o-hobbit'
+];
+
+type HomeShelfId =
+  | 'physical'
+  | 'hunger_games'
+  | 'witches'
+  | 'dangerous_love'
+  | 'top_downloads_30d'
+  | 'new_digital'
+  | 'weekly_surprise';
+
 @Component({
     selector: 'app-home',
     templateUrl: './home.component.html',
@@ -34,9 +51,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   public hasBook: Boolean = true;
   public ebooks: Book[] = [];
   public recentEbooksCount: number = 0;
-  public categoriesShowcase: CategoryShowcase[] = [];
+  public weeklySurprise: CategoryShowcase | null = null;
   public topDownloadedEbooks: ShowcaseBookItem[] = [];
-  public allTimeTopDownloadedEbooks: ShowcaseBookItem[] = [];
 
   public witchesShowcase: Book[] = [];
 
@@ -105,7 +121,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.getDangerousLoveShowcase();
     this.getHungerGamesShowcase();
     this.getTopDownloadedEbooks();
-    this.getCategoriesShowcase();
+    this.getWeeklySurprise();
     this.trackCampaignBannerView();
   }
 
@@ -113,17 +129,21 @@ export class HomeComponent implements OnInit, OnDestroy {
     this._analytics.sendEvent('vakinha_cta_click', this._campaignAnalyticsParams);
   }
 
-  public onPhysicalShelfBookImpression(selection: BookShelfSelection): void {
-    this._analytics.sendEvent('physical_shelf_book_impression', {
+  public onShelfBookImpression(shelfId: HomeShelfId, selection: BookShelfSelection): void {
+    this._analytics.sendEvent(`${shelfId}_shelf_book_impression`, {
       book_title: selection.book.title,
       book_slug: selection.book.slug,
+      shelf_id: shelfId,
+      position: selection.position,
     });
   }
 
-  public onPhysicalShelfBookClick(selection: BookShelfSelection): void {
-    this._analytics.sendEvent('physical_shelf_book_click', {
+  public onShelfBookClick(shelfId: HomeShelfId, selection: BookShelfSelection): void {
+    this._analytics.sendEvent(`${shelfId}_shelf_book_click`, {
       book_title: selection.book.title,
       book_slug: selection.book.slug,
+      shelf_id: shelfId,
+      position: selection.position,
     });
   }
 
@@ -272,38 +292,55 @@ export class HomeComponent implements OnInit, OnDestroy {
       .getFeaturedPrintedBooks()
       .pipe(takeUntil(this._destroySubscribes$), catchError(() => of([] as Book[])))
       .subscribe((books) => {
-        this.availableBooks = books;
+        this.availableBooks = this.orderFeaturedPrintedBooks(books);
         this.hasBook = this.availableBooks.length > 0;
         this._cdr.markForCheck();
       });
   }
 
-  getCategoriesShowcase() {
+  getWeeklySurprise() {
     this._scBook
-      .getCategoriesShowcase()
-      .pipe(takeUntil(this._destroySubscribes$), catchError(() => of([] as CategoryShowcase[])))
+      .getWeeklySurpriseCategory()
+      .pipe(takeUntil(this._destroySubscribes$), catchError(() => of(null)))
       .subscribe((showcase) => {
-        this.categoriesShowcase = showcase;
+        this.weeklySurprise = showcase;
         this._cdr.markForCheck();
       });
   }
 
   getTopDownloadedEbooks() {
     this._scBook
-      .getTopDownloadedEbooks(15)
+      .getTopDownloadedEbooks(30)
       .pipe(takeUntil(this._destroySubscribes$), catchError(() => of([] as ShowcaseBookItem[])))
       .subscribe((books) => {
         this.topDownloadedEbooks = books;
         this._cdr.markForCheck();
       });
 
-    this._scBook
-      .getTopDownloadedEbooks(0)
-      .pipe(takeUntil(this._destroySubscribes$), catchError(() => of([] as ShowcaseBookItem[])))
-      .subscribe((books) => {
-        this.allTimeTopDownloadedEbooks = books;
-        this._cdr.markForCheck();
-      });
+  }
+
+  getWeeklySurpriseLink(): string[] {
+    if (!this.weeklySurprise) {
+      return ['/categorias'];
+    }
+
+    const categorySlug = this._categoryService.generateSlug(this.weeklySurprise.name);
+    return this.weeklySurprise.parentName
+      ? ['/categorias', this._categoryService.generateSlug(this.weeklySurprise.parentName), categorySlug]
+      : ['/categorias', categorySlug];
+  }
+
+  private orderFeaturedPrintedBooks(books: ShowcaseBookItem[]): ShowcaseBookItem[] {
+    const priorityBySlug = new Map(PRIORITY_PHYSICAL_BOOK_SLUGS.map((slug, index) => [slug, index]));
+
+    return books
+      .map((book, originalIndex) => ({ book, originalIndex, priority: priorityBySlug.get(book.slug) }))
+      .sort((left, right) => {
+        const leftPriority = left.priority ?? Number.MAX_SAFE_INTEGER;
+        const rightPriority = right.priority ?? Number.MAX_SAFE_INTEGER;
+        return leftPriority - rightPriority || left.originalIndex - right.originalIndex;
+      })
+      .map(item => item.book);
   }
 
   getEbooks() {

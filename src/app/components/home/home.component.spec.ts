@@ -46,24 +46,47 @@ describe('HomeComponent campaign analytics', () => {
     expect(analytics.sendEvent).toHaveBeenCalledWith('vakinha_cta_click', campaignParams);
   });
 
-  it('records physical shelf impressions and clicks with the selected book', () => {
+  it('records shelf impressions and clicks with placement and position', () => {
     const component = createComponent();
     const selection = {
       book: { slug: 'livro-fisico', title: 'Livro Físico' },
       position: 1,
     } as any;
 
-    component.onPhysicalShelfBookImpression(selection);
-    component.onPhysicalShelfBookClick(selection);
+    component.onShelfBookImpression('witches', selection);
+    component.onShelfBookClick('witches', selection);
 
-    expect(analytics.sendEvent).toHaveBeenCalledWith('physical_shelf_book_impression', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('witches_shelf_book_impression', {
       book_title: 'Livro Físico',
       book_slug: 'livro-fisico',
+      shelf_id: 'witches',
+      position: 1,
     });
-    expect(analytics.sendEvent).toHaveBeenCalledWith('physical_shelf_book_click', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('witches_shelf_book_click', {
       book_title: 'Livro Físico',
       book_slug: 'livro-fisico',
+      shelf_id: 'witches',
+      position: 1,
     });
+  });
+
+  it('puts the measured physical winners before the normal ordering', () => {
+    const component = createComponent();
+    const books = [
+      { slug: 'normal-mais-recente', title: 'Normal mais recente' },
+      { slug: 'o-hobbit', title: 'O Hobbit' },
+      { slug: 'a-paciente-silenciosa', title: 'A Paciente Silenciosa' },
+      { slug: 'normal-anterior', title: 'Normal anterior' },
+    ] as any;
+
+    const ordered = (component as any).orderFeaturedPrintedBooks(books);
+
+    expect(ordered.map((book: any) => book.slug)).toEqual([
+      'a-paciente-silenciosa',
+      'o-hobbit',
+      'normal-mais-recente',
+      'normal-anterior',
+    ]);
   });
 
   it('does not attempt a banner view during SSR', () => {
