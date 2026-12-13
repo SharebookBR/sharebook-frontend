@@ -29,6 +29,12 @@ interface HomeShelfEntry {
   label: string;
   books: PhysicalShelfBookMetric[];
 }
+type PhysicalShelfSortColumn = 'title' | 'impressions' | 'clicks' | 'ctr';
+type SortDirection = 'asc' | 'desc';
+interface PhysicalShelfSort {
+  column: PhysicalShelfSortColumn;
+  direction: SortDirection;
+}
 interface EventMetric { eventName: string; count: number; users: number; }
 interface PrelaunchInterestFunnel { startDate: string; clicks: number; conversions: number; }
 interface SearchTermMetric { term: string; count: number; users: number; }
@@ -109,6 +115,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   private chartDownloads: Chart | null = null;
   private chartOrganic: Chart | null = null;
   private destroy$ = new Subject<void>();
+  private readonly physicalShelfSorts: Record<string, PhysicalShelfSort> = {};
 
   readonly BLUE = 'rgba(41,171,226,0.7)';
   readonly BLUE_DIM = 'rgba(41,171,226,0.2)';
@@ -263,6 +270,37 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   physicalShelfBookCtr(book: PhysicalShelfBookMetric): number {
     return book.impressions > 0 ? book.clicks / book.impressions : 0;
+  }
+
+  sortedPhysicalShelfBooks(shelf: HomeShelfEntry): PhysicalShelfBookMetric[] {
+    const sort = this.physicalShelfSorts[shelf.id] ?? { column: 'impressions', direction: 'desc' };
+    const multiplier = sort.direction === 'asc' ? 1 : -1;
+
+    return [...shelf.books].sort((first, second) => {
+      const firstValue = sort.column === 'ctr' ? this.physicalShelfBookCtr(first) : first[sort.column];
+      const secondValue = sort.column === 'ctr' ? this.physicalShelfBookCtr(second) : second[sort.column];
+      const comparison = typeof firstValue === 'string'
+        ? firstValue.localeCompare(secondValue as string, 'pt-BR', { sensitivity: 'base' })
+        : (firstValue as number) - (secondValue as number);
+
+      return comparison === 0
+        ? first.title.localeCompare(second.title, 'pt-BR', { sensitivity: 'base' })
+        : comparison * multiplier;
+    });
+  }
+
+  sortPhysicalShelf(shelfId: string, column: PhysicalShelfSortColumn): void {
+    const current = this.physicalShelfSorts[shelfId];
+    const defaultDirection: SortDirection = column === 'title' ? 'asc' : 'desc';
+
+    this.physicalShelfSorts[shelfId] = current?.column === column
+      ? { column, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+      : { column, direction: defaultDirection };
+  }
+
+  physicalShelfSortDirection(shelfId: string, column: PhysicalShelfSortColumn): SortDirection | null {
+    const sort = this.physicalShelfSorts[shelfId] ?? { column: 'impressions', direction: 'desc' };
+    return sort.column === column ? sort.direction : null;
   }
 
   private eventCount(name: string): number {

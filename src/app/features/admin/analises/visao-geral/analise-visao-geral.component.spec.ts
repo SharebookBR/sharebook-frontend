@@ -70,6 +70,28 @@ describe('AnaliseVisaoGeralComponent', () => {
     })).toBe(0.15);
   });
 
+  it('sorts each home shelf by any metric and toggles the active direction', () => {
+    const shelf = {
+      id: 'physical',
+      label: 'Livros físicos',
+      books: [
+        { slug: 'b', title: 'Beta', impressions: 100, clicks: 10 },
+        { slug: 'a', title: 'Alfa', impressions: 200, clicks: 5 }
+      ]
+    };
+
+    expect(component.sortedPhysicalShelfBooks(shelf).map(book => book.slug)).toEqual(['a', 'b']);
+
+    component.sortPhysicalShelf(shelf.id, 'title');
+    expect(component.sortedPhysicalShelfBooks(shelf).map(book => book.slug)).toEqual(['a', 'b']);
+
+    component.sortPhysicalShelf(shelf.id, 'title');
+    expect(component.sortedPhysicalShelfBooks(shelf).map(book => book.slug)).toEqual(['b', 'a']);
+
+    component.sortPhysicalShelf(shelf.id, 'ctr');
+    expect(component.sortedPhysicalShelfBooks(shelf).map(book => book.slug)).toEqual(['b', 'a']);
+  });
+
   it('maps view-ranking catalog metadata to the canonical badges', () => {
     const scheduledPhysical = { type: 'Printed', isScheduled: true } as any;
     const digital = { type: 'Eletronic', isScheduled: false } as any;

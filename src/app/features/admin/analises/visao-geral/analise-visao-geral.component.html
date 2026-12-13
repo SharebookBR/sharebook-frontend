@@ -201,19 +201,35 @@
           <p class="physical-shelf-intro">
             Impressão só conta quando pelo menos metade do card fica visível no carrossel. CTR mede o avanço da vitrine para a PDP.
           </p>
-          <table class="books-table events-table">
+          <table class="books-table events-table physical-shelf-table">
             <thead>
               <tr>
-                <th>Livro</th>
-                <th class="text-right">Impressões</th>
-                <th class="text-right">Cliques</th>
-                <th class="text-right">CTR</th>
+                <th [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'title') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'title')">
+                    Livro <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'title') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'title') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'impressions') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'impressions')">
+                    Impressões <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'impressions') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'impressions') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'clicks') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'clicks')">
+                    Cliques <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'clicks') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'clicks') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'ctr') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'ctr')">
+                    CTR <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'ctr') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'ctr') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (book of shelf.books; track book.slug; let i = $index) {
+              @for (book of sortedPhysicalShelfBooks(shelf); track book.slug; let i = $index) {
                 <tr>
-                  <td class="title"><span class="rank">{{ i + 1 }}</span>{{ book.title }}</td>
+                  <td class="title"><span class="rank">{{ i + 1 }}</span><span class="physical-shelf-book-title">{{ book.title }}</span></td>
                   <td class="text-right">{{ book.impressions | number }}</td>
                   <td class="text-right">{{ book.clicks | number }}</td>
                   <td class="text-right funnel-rate">{{ physicalShelfBookCtr(book) | percent:'1.1-1' }}</td>

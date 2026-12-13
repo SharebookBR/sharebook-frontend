@@ -317,6 +317,25 @@
 .physical-shelf-card { margin-bottom: 20px; }
 .physical-shelf-intro { color: #777; font-size: 12px; line-height: 1.45; margin: -4px 0 16px; }
 .events-table thead th { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 2px solid #d0d0d0; }
+.table-sort-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 4px;
+  letter-spacing: inherit;
+  padding: 0;
+  text-transform: inherit;
+}
+.text-right .table-sort-button { justify-content: flex-end; }
+.table-sort-button:hover, .table-sort-button:focus-visible { color: #29abe2; outline: none; }
+.table-sort-button:focus-visible { box-shadow: 0 0 0 2px rgba(41,171,226,0.3); border-radius: 2px; }
+.physical-shelf-table .title { align-items: flex-start; display: flex; }
+.physical-shelf-table .rank { flex: 0 0 20px; margin-right: 8px; }
+.physical-shelf-book-title { min-width: 0; overflow-wrap: anywhere; }
 .events-table .event-name { font-size: 13px; color: #444; }
 .events-table .event-name small { font-family: monospace; font-size: 10px; color: #aaa; display: block; margin-top: 2px; }
 .events-table .text-right { text-align: right; font-weight: 600; color: #29abe2; white-space: nowrap; }
