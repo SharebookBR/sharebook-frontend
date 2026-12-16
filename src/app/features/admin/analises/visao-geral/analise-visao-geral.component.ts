@@ -129,6 +129,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     physical: 'Livros físicos',
     hunger_games: 'Jogos Vorazes',
     witches: 'Bruxas & Magia',
+    children: 'Infantil & Juvenil',
     dangerous_love: 'Amores Perigosos',
     top_downloads_30d: 'Mais baixados — 30 dias',
     new_digital: 'Novidades digitais',
