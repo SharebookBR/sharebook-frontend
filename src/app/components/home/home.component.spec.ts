@@ -70,6 +70,48 @@ describe('HomeComponent campaign analytics', () => {
     });
   });
 
+  it('records child shelf impressions and clicks with placement and position', () => {
+    const component = createComponent();
+    const selection = {
+      book: { slug: 'livro-infantil', title: 'Livro Infantil' },
+      position: 1,
+    } as any;
+
+    component.onShelfBookImpression('children', selection);
+    component.onShelfBookClick('children', selection);
+
+    expect(analytics.sendEvent).toHaveBeenCalledWith('children_shelf_book_impression', {
+      book_title: 'Livro Infantil',
+      book_slug: 'livro-infantil',
+      shelf_id: 'children',
+      position: 1,
+    });
+    expect(analytics.sendEvent).toHaveBeenCalledWith('children_shelf_book_click', {
+      book_title: 'Livro Infantil',
+      book_slug: 'livro-infantil',
+      shelf_id: 'children',
+      position: 1,
+    });
+  });
+
+  it('loads only ebooks from the Infantil & Juvenil category tree', () => {
+    const component = createComponent();
+    const categoryService = (component as any)._categoryService;
+    const bookService = (component as any)._scBook;
+    categoryService.getBySlug = jasmine.createSpy().and.returnValue(of({ id: 'infantil-root' }));
+    bookService.getBooksByCategoryTreeId = jasmine.createSpy().and.returnValue(of({
+      items: [
+        { title: 'Digital', type: 'Eletronic' },
+        { title: 'Físico', type: 'Printed' },
+      ]
+    }));
+
+    component.getChildrenShowcase();
+
+    expect(bookService.getBooksByCategoryTreeId).toHaveBeenCalledWith('infantil-root', 1, 100);
+    expect(component.childrenShowcase.map((book) => book.title)).toEqual(['Digital']);
+  });
+
   it('puts the measured physical winners before the normal ordering', () => {
     const component = createComponent();
     const books = [

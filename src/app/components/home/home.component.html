@@ -76,6 +76,19 @@
     ></app-book-shelf>
   }
 
+  <!-- VITRINE FIXA — INFANTIL E JUVENIL -->
+  @if (childrenShowcase.length > 0) {
+    <app-book-shelf
+      title="Infantil & Juvenil"
+      description="Histórias, descobertas e leituras para crescer junto."
+      [books]="childrenShowcase"
+      [moreLink]="['/categorias', 'infantil-juvenil']"
+      ariaLabel="Livros infantis e juvenis"
+      (bookImpressed)="onShelfBookImpression('children', $event)"
+      (bookSelected)="onShelfBookClick('children', $event)"
+    ></app-book-shelf>
+  }
+
   <!-- VITRINE EDITORIAL TRANSVERSAL — AMORES PERIGOSOS -->
   @if (dangerousLoveShowcase.length > 0) {
     <app-book-shelf

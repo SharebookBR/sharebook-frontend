@@ -34,6 +34,7 @@ type HomeShelfId =
   | 'physical'
   | 'hunger_games'
   | 'witches'
+  | 'children'
   | 'dangerous_love'
   | 'top_downloads_30d'
   | 'new_digital'
@@ -56,12 +57,15 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   public witchesShowcase: Book[] = [];
 
+  public childrenShowcase: Book[] = [];
+
   public dangerousLoveShowcase: Book[] = [];
 
   public hungerGamesShowcase: Book[] = [];
 
   private _destroySubscribes$ = new Subject<void>();
   private readonly _editorialShowcaseRandomSeed: number;
+  private _childrenPool: Book[] = [];
   private _dangerousLovePool: Book[] = [];
   private _browserShuffleTimeouts: ReturnType<typeof setTimeout>[] = [];
   private readonly _campaignViewSessionKey = 'sharebook:analytics:vakinha-celebration-banner-view';
@@ -118,6 +122,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.getBooks();
     this.getEbooks();
     this.getWitchesShowcase();
+    this.getChildrenShowcase();
     this.getDangerousLoveShowcase();
     this.getHungerGamesShowcase();
     this.getTopDownloadedEbooks();
@@ -196,6 +201,29 @@ export class HomeComponent implements OnInit, OnDestroy {
       });
   }
 
+  getChildrenShowcase() {
+    this._categoryService
+      .getBySlug('infantil-juvenil')
+      .pipe(
+        switchMap((category) =>
+          category
+            ? this._scBook.getBooksByCategoryTreeId(category.id, 1, 100)
+            : of({ items: [] })
+        ),
+        catchError(() => of({ items: [] })),
+        takeUntil(this._destroySubscribes$)
+      )
+      .subscribe((response) => {
+        this._childrenPool = (response.items ?? []).filter((book: Book) => book.type === 'Eletronic');
+        this.childrenShowcase = this.selectShowcaseBooks(
+          this._childrenPool,
+          this._editorialShowcaseRandomSeed + 3
+        );
+        this.shuffleShowcaseInBrowser('children');
+        this._cdr.markForCheck();
+      });
+  }
+
   getHungerGamesShowcase() {
     this._tagService
       .getBooksByTag('jogos-vorazes', 1, HUNGER_GAMES_SERIES_ORDER.length)
@@ -232,7 +260,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     return seed;
   }
 
-  private shuffleShowcaseInBrowser(showcase: 'witches' | 'dangerousLove') {
+  private shuffleShowcaseInBrowser(showcase: 'witches' | 'children' | 'dangerousLove') {
     if (!isPlatformBrowser(this._platformId)) {
       return;
     }
@@ -242,6 +270,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
       if (showcase === 'witches' && this.witchesShowcase.length > 1) {
         this.witchesShowcase = this.shuffleBooks(this.witchesShowcase, seed + 1);
+      }
+
+      if (showcase === 'children' && this._childrenPool.length > 1) {
+        this.childrenShowcase = this.selectShowcaseBooks(this._childrenPool, seed + 3);
       }
 
       if (showcase === 'dangerousLove' && this._dangerousLovePool.length > 1) {
