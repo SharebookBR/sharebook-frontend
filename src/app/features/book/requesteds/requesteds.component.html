@@ -49,12 +49,13 @@
               </div>
               <div class="request-card__badges">
                 <span
-                  class="custom-badge"
+                  class="custom-badge request-card__status"
               [ngStyle]="{
                 backgroundColor: getStatusBadgeBackgroundColor(element.status),
                 color: getStatusBadgeTextColor(element.status)
               }"
-                >{{ getTranslatedStatusDescription(element.status) }}</span>
+                  [attr.title]="getTranslatedStatusDescription(element.status)"
+                >{{ getStatusBadgeLabel(element.status) }}</span>
                 @if (isDonated(element.status)) {
                   <span class="winner-message">Você ganhou 🎉</span>
                 }

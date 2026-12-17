@@ -73,6 +73,18 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     return getStatusDescription(status);
   }
 
+  public getStatusBadgeLabel(status: string): string {
+    switch (status) {
+      case BookRequestStatus.DONATED:
+      case BookRequestStatus.DONATED_EXTRA:
+        return 'Ganhou';
+      case BookRequestStatus.AWAITING_ACTION:
+        return 'Aguardando decisão';
+      default:
+        return this.getTranslatedStatusDescription(status);
+    }
+  }
+
   public isDonated(status: string): boolean {
     return status === BookRequestStatus.DONATED || status === BookRequestStatus.DONATED_EXTRA;
   }

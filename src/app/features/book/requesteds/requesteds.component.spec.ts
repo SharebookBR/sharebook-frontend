@@ -77,6 +77,11 @@ describe('RequestedsComponent', () => {
       .toBe('https://api.sharebook.com.br/Images/Books/Thumbs/livro-teste.webp?v=4');
   });
 
+  it('should use a compact status label inside request cards', () => {
+    expect(component.getStatusBadgeLabel('WaitingAction')).toBe('Aguardando decisão');
+    expect(component.getStatusBadgeLabel('Donated')).toBe('Ganhou');
+  });
+
   it('should not expose logistics actions for an extra donated request', () => {
     const extraWinner = { status: 'DonatedExtra', bookStatus: 'Received', trackingNumber: 'BR123456789' } as any;
 
