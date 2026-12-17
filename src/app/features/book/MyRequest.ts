@@ -19,7 +19,9 @@ export class MyRequest {
       bookStatus: '',
       trackingNumber: '',
       bookId: '',
-      slug: ''
+      slug: '',
+      imageSlug: '',
+      imageVersion: 0
     }];
   }
 }

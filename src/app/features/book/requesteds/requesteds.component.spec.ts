@@ -9,6 +9,7 @@ import { RequestedsComponent } from './requesteds.component';
 import { BookService } from 'src/app/features/book/services/book.service';
 import { DonorModalComponent } from '../donor-modal/donor-modal.component';
 import { Router } from '@angular/router';
+import { APP_CONFIG } from 'src/app/app-config.module';
 
 describe('RequestedsComponent', () => {
   let component: RequestedsComponent;
@@ -36,6 +37,7 @@ describe('RequestedsComponent', () => {
         { provide: BookService, useValue: bookServiceMock },
         { provide: ToastrService, useValue: toastrMock },
         { provide: Router, useValue: routerMock },
+        { provide: APP_CONFIG, useValue: { apiEndpoint: 'https://api.sharebook.com.br/api' } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -68,6 +70,11 @@ describe('RequestedsComponent', () => {
 
     expect(component.getTrackingNumber(donatedItem)).toBe('BR123456789');
     expect(component.getTrackingNumber(pendingItem)).toBeNull();
+  });
+
+  it('should build the thumbnail URL from the request image metadata', () => {
+    expect(component.getThumbnailUrl({ imageSlug: 'livro-teste.jpg', imageVersion: 4 } as any))
+      .toBe('https://api.sharebook.com.br/Images/Books/Thumbs/livro-teste.webp?v=4');
   });
 
   it('should not expose logistics actions for an extra donated request', () => {

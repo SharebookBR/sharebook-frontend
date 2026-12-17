@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, Inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
 import { BehaviorSubject, Subject, of } from 'rxjs';
@@ -13,6 +13,7 @@ import { BookRequestStatus, getStatusDescription } from 'src/app/features/book/B
 import { MyRequest } from 'src/app/features/book/MyRequest';
 import { DonorModalComponent } from '../donor-modal/donor-modal.component';
 import { SeoService } from 'src/app/core/services/seo/seo.service';
+import { APP_CONFIG, AppConfig } from 'src/app/app-config.module';
 
 type RequestsFilter = 'all' | 'awaiting' | 'won' | 'finished';
 
@@ -38,7 +39,8 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     private _toastr: ToastrService,
     private _router: Router,
     public dialog: MatDialog,
-    private _seo: SeoService
+    private _seo: SeoService,
+    @Inject(APP_CONFIG) private _config: AppConfig
   ) {}
 
   ngOnInit() {
@@ -90,6 +92,33 @@ export class RequestedsComponent implements OnInit, OnDestroy {
 
     const trackingNumber = item.trackingNumber?.trim();
     return trackingNumber ? trackingNumber : null;
+  }
+
+  public getThumbnailUrl(item: MyRequestItem): string | null {
+    const imageSlug = item.imageSlug?.trim();
+    if (!imageSlug) {
+      return null;
+    }
+
+    const thumbnailName = imageSlug.replace(/\.[^.]+$/, '.webp');
+    return this.getCoverUrl(`Thumbs/${thumbnailName}`, item.imageVersion);
+  }
+
+  public useOriginalCover(event: Event, item: MyRequestItem): void {
+    const image = event.target as HTMLImageElement;
+    if (image.dataset.originalFallbackApplied === 'true' || !item.imageSlug?.trim()) {
+      return;
+    }
+
+    image.dataset.originalFallbackApplied = 'true';
+    image.src = this.getCoverUrl(item.imageSlug.trim(), item.imageVersion);
+  }
+
+  private getCoverUrl(fileName: string, imageVersion?: number): string {
+    const imageBaseUrl = this._config.apiEndpoint.replace(/\/api\/?$/, '');
+    const version = Number.isFinite(imageVersion) && (imageVersion ?? 0) > 0 ? `?v=${imageVersion}` : '';
+    const encodedPath = fileName.split('/').map(segment => encodeURIComponent(segment)).join('/');
+    return `${imageBaseUrl}/Images/Books/${encodedPath}${version}`;
   }
 
   public showLogistics(item: MyRequestItem): boolean {

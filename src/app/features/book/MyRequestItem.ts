@@ -8,4 +8,6 @@ export class MyRequestItem {
   trackingNumber: string;
   bookId: string;
   slug: string;
+  imageSlug: string;
+  imageVersion: number;
 }
