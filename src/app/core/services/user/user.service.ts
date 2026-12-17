@@ -78,6 +78,17 @@ export class UserService {
     );
   }
 
+  confirmEmailLink(token: string) {
+    return this._http.put<any>(`${this.config.apiEndpoint}/Account/ConfirmEmailLink/`, { token }).pipe(
+      map((response) => {
+        if (response?.value?.authenticated) {
+          this.persistAuthenticatedUser(response.value);
+        }
+        return response;
+      })
+    );
+  }
+
   sendEmailConfirmationCode(email: string) {
     return this._http.post<any>(`${this.config.apiEndpoint}/Account/ResendEmailConfirmation`, { email });
   }

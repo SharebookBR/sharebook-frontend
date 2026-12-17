@@ -11,6 +11,7 @@ import {
   PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
   PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
 } from 'src/app/core/services/platform/browser-storage.service';
+import { PlatformService } from 'src/app/core/services/platform/platform.service';
 import * as AppConst from 'src/app/core/utils/app.const';
 
 @Component({
@@ -26,11 +27,13 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
   public error = '';
   public isSendingCode = false;
   public isConfirmingCode = false;
+  public isConfirmingLink = false;
   public hasSentCode = false;
   public hasKnownEmail = false;
   public resendCooldownSeconds = 0;
   public sendFeedback = '';
   public isSendFeedbackVisible = false;
+  public activationToken = '';
   public emailControl = new UntypedFormControl('', [
     Validators.required,
     Validators.pattern(AppConst.emailPattern)
@@ -48,7 +51,8 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     private _router: Router,
     private _location: Location,
     private _userService: UserService,
-    private _browserStorage: BrowserStorageService
+    private _browserStorage: BrowserStorageService,
+    private _platform: PlatformService
   ) {}
 
   ngOnInit() {
@@ -61,6 +65,12 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     }
 
     this.codeControl.disable();
+
+    this.activationToken = this.getActivationToken();
+    if (this.activationToken) {
+      this._platform.clearUrlFragment();
+      return;
+    }
 
     if (this.restoreCodeDeliveryState()) {
       return;
@@ -136,17 +146,62 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe((response) => {
-        if (!response?.value?.authenticated) {
-          this.error = 'Não foi possível iniciar sua sessão agora. Tente confirmar o código novamente.';
-          this.isConfirmingCode = false;
-          return;
-        }
-
-        this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
-        this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
         this.isConfirmingCode = false;
-        this._router.navigate(['/']);
+        this.completeConfirmation(response);
       });
+  }
+
+  confirmLink() {
+    if (!this.activationToken) {
+      return;
+    }
+
+    this.isConfirmingLink = true;
+    this.error = '';
+    this._userService
+      .confirmEmailLink(this.activationToken)
+      .pipe(
+        takeUntil(this._destroy$),
+        catchError((error) => {
+          this.error = this.getErrorMessage(error, 'Não foi possível confirmar sua conta agora.');
+          this.isConfirmingLink = false;
+          return EMPTY;
+        })
+      )
+      .subscribe((response) => {
+        this.isConfirmingLink = false;
+        this.completeConfirmation(response);
+      });
+  }
+
+  useCodeInstead() {
+    this.activationToken = '';
+    this.markCodeAsSent();
+  }
+
+  private completeConfirmation(response: any): void {
+    if (!response?.value?.authenticated) {
+      this.error = 'Não foi possível iniciar sua sessão agora. Tente confirmar novamente.';
+      return;
+    }
+
+    this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
+    this._browserStorage.removeSessionItem(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
+    this._router.navigate(['/']);
+  }
+
+  private getActivationToken(): string {
+    const fragment = this._platform.getUrlFragment().replace(/^#/, '');
+    const encodedToken = fragment.split('&').find(part => part.startsWith('token='))?.slice('token='.length);
+    if (!encodedToken) {
+      return '';
+    }
+
+    try {
+      return decodeURIComponent(encodedToken);
+    } catch {
+      return '';
+    }
   }
 
   private getErrorMessage(error: any, fallback: string): string {

@@ -10,6 +10,7 @@ import {
   PENDING_EMAIL_CONFIRMATION_EMAIL_KEY,
   PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
 } from 'src/app/core/services/platform/browser-storage.service';
+import { PlatformService } from 'src/app/core/services/platform/platform.service';
 import { AccountJourneyComponent } from 'src/app/shared/account-journey/account-journey.component';
 import { EmailConfirmationComponent } from './email-confirmation.component';
 
@@ -23,21 +24,30 @@ describe('EmailConfirmationComponent', () => {
     confirmEmail: jasmine.createSpy('confirmEmail').and.returnValue(of({
       value: { authenticated: true, accessToken: 'token-after-confirmation' }
     })),
+    confirmEmailLink: jasmine.createSpy('confirmEmailLink').and.returnValue(of({
+      value: { authenticated: true, accessToken: 'token-after-confirmation' }
+    })),
   };
   const browserStorageMock = {
     getSessionItem: jasmine.createSpy('getSessionItem').and.returnValue(null),
     setSessionItem: jasmine.createSpy('setSessionItem'),
     removeSessionItem: jasmine.createSpy('removeSessionItem'),
   };
+  const platformMock = {
+    getUrlFragment: jasmine.createSpy('getUrlFragment').and.returnValue(''),
+    clearUrlFragment: jasmine.createSpy('clearUrlFragment'),
+  };
 
   beforeEach(async () => {
     browserStorageMock.getSessionItem.and.returnValue(null);
+    platformMock.getUrlFragment.and.returnValue('');
     await TestBed.configureTestingModule({
       declarations: [EmailConfirmationComponent, AccountJourneyComponent],
       imports: [ReactiveFormsModule, RouterTestingModule],
       providers: [
         { provide: UserService, useValue: userServiceMock },
         { provide: BrowserStorageService, useValue: browserStorageMock },
+        { provide: PlatformService, useValue: platformMock },
       ],
     }).compileComponents();
 
@@ -123,7 +133,7 @@ describe('EmailConfirmationComponent', () => {
     expect(userServiceMock.sendEmailConfirmationCode).toHaveBeenCalledWith('pessoa@exemplo.com');
     expect(component.hasSentCode).toBeTrue();
     expect(component.codeControl.enabled).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 30 minutos.');
+    expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 24 horas.');
   });
 
   it('shows a temporary success message and waits 30 seconds before allowing another code', fakeAsync(() => {
@@ -164,5 +174,24 @@ describe('EmailConfirmationComponent', () => {
     expect(browserStorageMock.removeSessionItem).toHaveBeenCalledWith(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY);
     expect(browserStorageMock.removeSessionItem).toHaveBeenCalledWith(PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY);
     expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('keeps the link harmless until the person explicitly confirms the account', () => {
+    userServiceMock.confirmEmailLink.calls.reset();
+    platformMock.clearUrlFragment.calls.reset();
+    platformMock.getUrlFragment.and.returnValue('#token=' + 'a'.repeat(43));
+    fixture.destroy();
+    fixture = TestBed.createComponent(EmailConfirmationComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.activationToken).toBe('a'.repeat(43));
+    expect(platformMock.clearUrlFragment).toHaveBeenCalled();
+    expect(userServiceMock.confirmEmailLink).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Confirmar minha conta');
+
+    component.confirmLink();
+
+    expect(userServiceMock.confirmEmailLink).toHaveBeenCalledWith('a'.repeat(43));
   });
 });

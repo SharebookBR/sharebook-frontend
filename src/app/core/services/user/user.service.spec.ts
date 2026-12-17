@@ -154,6 +154,18 @@ describe('UserService', () => {
     }
   ));
 
+  it('confirmEmailLink: persists the session returned after the final confirmation tap', inject(
+    [HttpTestingController, UserService],
+    (httpMock: HttpTestingController, service: UserService) => {
+      service.confirmEmailLink('a'.repeat(43)).subscribe();
+
+      const req = httpMock.expectOne(`${config.apiEndpoint}/Account/ConfirmEmailLink/`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ token: 'a'.repeat(43) });
+      req.flush({ success: true, value: { authenticated: true, accessToken: 'token-after-confirmation' } });
+    }
+  ));
+
   it('getProfile: GETs /account/profile', inject(
     [HttpTestingController, UserService],
     (httpMock: HttpTestingController, service: UserService) => {

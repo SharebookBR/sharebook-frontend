@@ -26,6 +26,23 @@ export class PlatformService {
     return this.documentRef?.location?.pathname || '';
   }
 
+  getUrlFragment(): string {
+    if (!this.browser) {
+      return '';
+    }
+
+    return this.documentRef?.location?.hash || '';
+  }
+
+  clearUrlFragment(): void {
+    if (!this.browser) {
+      return;
+    }
+
+    const location = this.documentRef.location;
+    this.documentRef.defaultView?.history.replaceState(null, '', `${location.pathname}${location.search}`);
+  }
+
   reload(): void {
     if (!this.browser) {
       return;
