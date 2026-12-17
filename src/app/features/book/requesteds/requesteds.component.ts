@@ -11,11 +11,12 @@ import { MyRequestItem } from 'src/app/features/book/MyRequestItem';
 import { BookService } from 'src/app/features/book/services/book.service';
 import { BookRequestStatus, getStatusDescription } from 'src/app/features/book/BookRequestStatus';
 import { MyRequest } from 'src/app/features/book/MyRequest';
+import { MyDownloadedEbook } from 'src/app/features/book/MyDownloadedEbook';
 import { DonorModalComponent } from '../donor-modal/donor-modal.component';
 import { SeoService } from 'src/app/core/services/seo/seo.service';
 import { APP_CONFIG, AppConfig } from 'src/app/app-config.module';
 
-type RequestsFilter = 'all' | 'awaiting' | 'won' | 'finished';
+type RequestsFilter = 'all' | 'awaiting' | 'won' | 'finished' | 'downloads';
 
 @Component({
     selector: 'app-requesteds',
@@ -30,7 +31,8 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   public selectedFilter: RequestsFilter = 'awaiting';
   public searchTerm = '';
   public ebooksDownloaded = 0;
-  public filtersVisible = false;
+  public downloadedEbooks: MyDownloadedEbook[] = [];
+  public filteredDownloadedEbooks: MyDownloadedEbook[] = [];
   private _messageToModalBody: string;
   private _destroySubscribes$ = new Subject<void>();
   public isLoadingSubject = new BehaviorSubject<boolean>(false);
@@ -56,9 +58,13 @@ export class RequestedsComponent implements OnInit, OnDestroy {
       .getMyEbookDownloadsSummary()
       .pipe(
         takeUntil(this._destroySubscribes$),
-        catchError(() => of({ booksDownloaded: 0 }))
+        catchError(() => of({ booksDownloaded: 0, items: [] }))
       )
-      .subscribe(summary => this.ebooksDownloaded = summary.booksDownloaded || 0);
+      .subscribe(summary => {
+        this.ebooksDownloaded = summary.booksDownloaded || 0;
+        this.downloadedEbooks = summary.items || [];
+        this.applyFilters();
+      });
   }
 
   private buscarDados() {
@@ -119,7 +125,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     return trackingNumber ? trackingNumber : null;
   }
 
-  public getThumbnailUrl(item: MyRequestItem): string | null {
+  public getThumbnailUrl(item: Pick<MyRequestItem, 'imageSlug' | 'imageVersion'>): string | null {
     const imageSlug = item.imageSlug?.trim();
     if (!imageSlug) {
       return null;
@@ -129,7 +135,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     return this.getCoverUrl(`Thumbs/${thumbnailName}`, item.imageVersion);
   }
 
-  public useOriginalCover(event: Event, item: MyRequestItem): void {
+  public useOriginalCover(event: Event, item: Pick<MyRequestItem, 'imageSlug' | 'imageVersion'>): void {
     const image = event.target as HTMLImageElement;
     if (image.dataset.originalFallbackApplied === 'true' || !item.imageSlug?.trim()) {
       return;
@@ -261,21 +267,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
 
   public setFilter(filter: RequestsFilter): void {
     this.selectedFilter = filter;
-    this.filtersVisible = false;
     this.applyFilters();
-  }
-
-  public toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
-  }
-
-  public get selectedFilterLabel(): string {
-    switch (this.selectedFilter) {
-      case 'awaiting': return 'Aguardando decisão';
-      case 'won': return 'Ganhos';
-      case 'finished': return 'Encerrados';
-      default: return 'Todos';
-    }
   }
 
   public canCancelRequest(param: MyRequestItem): boolean {
@@ -357,6 +349,15 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   private applyFilters(): void {
+    this.filteredDownloadedEbooks = this.downloadedEbooks.filter(ebook =>
+      !this.searchTerm || `${ebook.title || ''} ${ebook.author || ''}`.toLocaleLowerCase().includes(this.searchTerm)
+    );
+
+    if (this.selectedFilter === 'downloads') {
+      this.requestedBooks.data = [];
+      return;
+    }
+
     const filtered = this.allRequestedBooks.filter(request => {
       const matchesFilter = this.matchesFilter(request);
       const matchesSearch = !this.searchTerm ||

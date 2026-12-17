@@ -1,18 +1,6 @@
 <div class="container">
   <h1 class="text-center display-4">Meus Pedidos</h1>
 
-  <section class="downloads-hero" aria-label="Resumo da biblioteca digital">
-    <div>
-      <div class="downloads-hero__eyebrow">Sua biblioteca digital</div>
-      <div class="downloads-hero__number">{{ ebooksDownloaded }}</div>
-      <div class="downloads-hero__label">{{ ebooksDownloaded === 1 ? 'livro baixado' : 'livros baixados' }}</div>
-    </div>
-    <button mat-stroked-button class="filter-toggle" (click)="toggleFilters()" [attr.aria-expanded]="filtersVisible">
-      <mat-icon>filter_list</mat-icon>
-      Filtrar: {{ selectedFilterLabel }}
-    </button>
-  </section>
-
   <div class="summary-grid">
     <div class="summary-card summary-card--awaiting">
       <div class="summary-title">Aguardando decisão</div>
@@ -29,16 +17,20 @@
       <div class="summary-subtitle">Pedidos negados ou cancelados</div>
       <div class="summary-value">{{ finishedCount }}</div>
     </div>
+    <div class="summary-card summary-card--downloads">
+      <div class="summary-title">Livros baixados</div>
+      <div class="summary-subtitle">Ebooks da sua biblioteca</div>
+      <div class="summary-value">{{ ebooksDownloaded }}</div>
+    </div>
   </div>
 
-  @if (filtersVisible) {
-    <div class="filter-row" aria-label="Filtros de pedidos">
-      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'all'" (click)="setFilter('all')">Todos</button>
-      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'awaiting'" (click)="setFilter('awaiting')">Aguardando decisão</button>
-      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'won'" (click)="setFilter('won')">Ganhos</button>
-      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'finished'" (click)="setFilter('finished')">Encerrados</button>
-    </div>
-  }
+  <div class="filter-row" aria-label="Filtros de pedidos">
+    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'all'" (click)="setFilter('all')">Todos</button>
+    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'awaiting'" (click)="setFilter('awaiting')">Aguardando decisão</button>
+    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'won'" (click)="setFilter('won')">Ganhos</button>
+    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'finished'" (click)="setFilter('finished')">Encerrados</button>
+    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'downloads'" (click)="setFilter('downloads')">Baixados</button>
+  </div>
 
   <div class="container mt-4">
     <div fxLayout fxLayoutAlign="center center">
@@ -48,8 +40,33 @@
     </div>
 
     @if ((isLoading$ | async) === false) {
-      <div class="request-cards-grid">
-        @for (element of requestedBooks.data; track element) {
+      @if (selectedFilter === 'downloads') {
+        <div class="request-cards-grid">
+          @for (ebook of filteredDownloadedEbooks; track ebook.id) {
+            <div class="request-card">
+              @if (getThumbnailUrl(ebook); as thumbnailUrl) {
+                <a class="request-card__cover" [routerLink]="['/livros', ebook.slug]" aria-label="Ver {{ ebook.title }}">
+                  <img [src]="thumbnailUrl" [alt]="'Capa de ' + ebook.title" (error)="useOriginalCover($event, ebook)" />
+                </a>
+              }
+              <div class="request-card__body">
+                <div class="request-card__header">
+                  <a class="request-card__title" [routerLink]="['/livros', ebook.slug]">{{ ebook.title }}</a>
+                  <div class="request-card__author">{{ ebook.author }}</div>
+                </div>
+                <div class="request-card__badges">
+                  <span class="custom-badge request-card__status downloaded-ebook-card__status">Baixado</span>
+                </div>
+                <div class="request-card__actions">
+                  <app-action-button variant="primary" icon="menu_book" [routerLink]="['/livros', ebook.slug]">Ler agora</app-action-button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="request-cards-grid">
+          @for (element of requestedBooks.data; track element) {
           <div class="request-card">
             @if (getThumbnailUrl(element); as thumbnailUrl) {
               <a class="request-card__cover" [routerLink]="['/livros', element.slug]" aria-label="Ver {{ element.title }}">
@@ -138,11 +155,18 @@
               </div>
             </div>
           </div>
-        }
+          }
+        </div>
+      }
+    }
+
+    @if (selectedFilter === 'downloads' && filteredDownloadedEbooks.length === 0 && (isLoading$ | async) === false) {
+      <div class="empty-data">
+        Nenhum ebook baixado encontrado.
       </div>
     }
 
-    @if (requestedBooks.data.length === 0 && (isLoading$ | async) === false) {
+    @if (selectedFilter !== 'downloads' && requestedBooks.data.length === 0 && (isLoading$ | async) === false) {
       <div class="empty-data">
         Nenhum registro encontrado.
       </div>

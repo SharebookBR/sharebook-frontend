@@ -20,6 +20,7 @@ import { tap } from 'rxjs/operators';
 import { Requesters } from 'src/app/features/book/requesters';
 import { MyRequest } from 'src/app/features/book/MyRequest';
 import { MyDonation } from 'src/app/features/book/MyDonation';
+import { MyEbookDownloadsSummary } from 'src/app/features/book/MyEbookDownloadsSummary';
 import { UserDonationsList } from 'src/app/features/book/userDonationsList';
 import { FullSearch } from 'src/app/core/models/FullSearch';
 import { IRequestResult } from 'src/app/core/interfaces/IRequestResult';
@@ -296,8 +297,8 @@ export class BookService {
     );
   }
 
-  public getMyEbookDownloadsSummary(): Observable<{ booksDownloaded: number }> {
-    return this._http.get<{ booksDownloaded: number }>(
+  public getMyEbookDownloadsSummary(): Observable<MyEbookDownloadsSummary> {
+    return this._http.get<MyEbookDownloadsSummary>(
       `${this.config.apiEndpoint}/book/MyDownloadsSummary`
     );
   }

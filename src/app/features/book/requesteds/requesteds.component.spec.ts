@@ -19,7 +19,7 @@ describe('RequestedsComponent', () => {
 
   const bookServiceMock = {
     getRequestedBooks: () => of({ items: [] }),
-    getMyEbookDownloadsSummary: () => of({ booksDownloaded: 0 }),
+    getMyEbookDownloadsSummary: () => of({ booksDownloaded: 0, items: [] }),
     cancelRequest: () => of({}),
     markAsDelivered: () => of({}),
   };
@@ -83,13 +83,18 @@ describe('RequestedsComponent', () => {
     expect(component.getStatusBadgeLabel('Donated')).toBe('Ganhou');
   });
 
-  it('should toggle the request filters from the summary action', () => {
-    expect(component.filtersVisible).toBeFalse();
-    component.toggleFilters();
-    expect(component.filtersVisible).toBeTrue();
-    component.setFilter('won');
-    expect(component.filtersVisible).toBeFalse();
-    expect(component.selectedFilterLabel).toBe('Ganhos');
+  it('should filter downloaded ebooks independently from physical requests', () => {
+    component.downloadedEbooks = [
+      { id: 'ebook-1', title: 'Drácula', author: 'Bram Stoker', slug: 'dracula', imageSlug: 'dracula.jpg', imageVersion: 1 },
+      { id: 'ebook-2', title: 'Carmilla', author: 'Sheridan Le Fanu', slug: 'carmilla', imageSlug: 'carmilla.jpg', imageVersion: 1 },
+    ];
+
+    component.setFilter('downloads');
+    component.doFilter('carmilla');
+
+    expect(component.selectedFilter).toBe('downloads');
+    expect(component.filteredDownloadedEbooks.map(ebook => ebook.title)).toEqual(['Carmilla']);
+    expect(component.requestedBooks.data).toEqual([]);
   });
 
   it('should not expose logistics actions for an extra donated request', () => {
