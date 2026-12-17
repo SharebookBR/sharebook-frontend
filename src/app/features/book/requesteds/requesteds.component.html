@@ -1,6 +1,18 @@
 <div class="container">
   <h1 class="text-center display-4">Meus Pedidos</h1>
 
+  <section class="downloads-hero" aria-label="Resumo da biblioteca digital">
+    <div>
+      <div class="downloads-hero__eyebrow">Sua biblioteca digital</div>
+      <div class="downloads-hero__number">{{ ebooksDownloaded }}</div>
+      <div class="downloads-hero__label">{{ ebooksDownloaded === 1 ? 'livro baixado' : 'livros baixados' }}</div>
+    </div>
+    <button mat-stroked-button class="filter-toggle" (click)="toggleFilters()" [attr.aria-expanded]="filtersVisible">
+      <mat-icon>filter_list</mat-icon>
+      Filtrar: {{ selectedFilterLabel }}
+    </button>
+  </section>
+
   <div class="summary-grid">
     <div class="summary-card summary-card--awaiting">
       <div class="summary-title">Aguardando decisão</div>
@@ -19,12 +31,14 @@
     </div>
   </div>
 
-  <div class="filter-row">
-    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'all'" (click)="setFilter('all')">Todos</button>
-    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'awaiting'" (click)="setFilter('awaiting')">Aguardando decisão</button>
-    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'won'" (click)="setFilter('won')">Ganhos</button>
-    <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'finished'" (click)="setFilter('finished')">Encerrados</button>
-  </div>
+  @if (filtersVisible) {
+    <div class="filter-row" aria-label="Filtros de pedidos">
+      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'all'" (click)="setFilter('all')">Todos</button>
+      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'awaiting'" (click)="setFilter('awaiting')">Aguardando decisão</button>
+      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'won'" (click)="setFilter('won')">Ganhos</button>
+      <button mat-stroked-button class="filter-btn" [class.filter-btn--active]="selectedFilter === 'finished'" (click)="setFilter('finished')">Encerrados</button>
+    </div>
+  }
 
   <div class="container mt-4">
     <div fxLayout fxLayoutAlign="center center">

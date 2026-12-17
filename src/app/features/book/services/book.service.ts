@@ -296,6 +296,12 @@ export class BookService {
     );
   }
 
+  public getMyEbookDownloadsSummary(): Observable<{ booksDownloaded: number }> {
+    return this._http.get<{ booksDownloaded: number }>(
+      `${this.config.apiEndpoint}/book/MyDownloadsSummary`
+    );
+  }
+
   public getDonatedBooks(): Observable<MyDonation[]> {
     return this._http.get<MyDonation[]>(`${this.config.apiEndpoint}/book/MyDonations`);
   }

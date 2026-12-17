@@ -19,6 +19,7 @@ describe('RequestedsComponent', () => {
 
   const bookServiceMock = {
     getRequestedBooks: () => of({ items: [] }),
+    getMyEbookDownloadsSummary: () => of({ booksDownloaded: 0 }),
     cancelRequest: () => of({}),
     markAsDelivered: () => of({}),
   };
@@ -80,6 +81,15 @@ describe('RequestedsComponent', () => {
   it('should use a compact status label inside request cards', () => {
     expect(component.getStatusBadgeLabel('WaitingAction')).toBe('Aguardando decisão');
     expect(component.getStatusBadgeLabel('Donated')).toBe('Ganhou');
+  });
+
+  it('should toggle the request filters from the summary action', () => {
+    expect(component.filtersVisible).toBeFalse();
+    component.toggleFilters();
+    expect(component.filtersVisible).toBeTrue();
+    component.setFilter('won');
+    expect(component.filtersVisible).toBeFalse();
+    expect(component.selectedFilterLabel).toBe('Ganhos');
   });
 
   it('should not expose logistics actions for an extra donated request', () => {

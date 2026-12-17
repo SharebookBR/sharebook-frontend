@@ -29,6 +29,8 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   public allRequestedBooks: MyRequestItem[] = [];
   public selectedFilter: RequestsFilter = 'awaiting';
   public searchTerm = '';
+  public ebooksDownloaded = 0;
+  public filtersVisible = false;
   private _messageToModalBody: string;
   private _destroySubscribes$ = new Subject<void>();
   public isLoadingSubject = new BehaviorSubject<boolean>(false);
@@ -46,6 +48,17 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this._seo.generateTags({ title: 'Meus Pedidos' });
     this.buscarDados();
+    this.loadEbookDownloadsSummary();
+  }
+
+  private loadEbookDownloadsSummary(): void {
+    this._bookService
+      .getMyEbookDownloadsSummary()
+      .pipe(
+        takeUntil(this._destroySubscribes$),
+        catchError(() => of({ booksDownloaded: 0 }))
+      )
+      .subscribe(summary => this.ebooksDownloaded = summary.booksDownloaded || 0);
   }
 
   private buscarDados() {
@@ -248,7 +261,21 @@ export class RequestedsComponent implements OnInit, OnDestroy {
 
   public setFilter(filter: RequestsFilter): void {
     this.selectedFilter = filter;
+    this.filtersVisible = false;
     this.applyFilters();
+  }
+
+  public toggleFilters(): void {
+    this.filtersVisible = !this.filtersVisible;
+  }
+
+  public get selectedFilterLabel(): string {
+    switch (this.selectedFilter) {
+      case 'awaiting': return 'Aguardando decisão';
+      case 'won': return 'Ganhos';
+      case 'finished': return 'Encerrados';
+      default: return 'Todos';
+    }
   }
 
   public canCancelRequest(param: MyRequestItem): boolean {
