@@ -63,12 +63,7 @@ const routes: Routes = [
     component: BookListComponent,
     canActivate: [authGuardAdmin],
   },
-  {
-    path: 'admin/engineering',
-    loadComponent: () =>
-      import('../features/admin/engineering/engineering-dashboard.component').then((m) => m.EngineeringDashboardComponent),
-    canActivate: [authGuardAdmin],
-  },
+  { path: 'admin/engineering', redirectTo: 'admin/analises/engenharia', pathMatch: 'full' },
   {
     path: 'admin/jobs',
     loadComponent: () =>
