@@ -1,0 +1,125 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, of, Subject, switchMap } from 'rxjs';
+import { APP_CONFIG } from 'src/app/app-config.module';
+
+type State = 'ok' | 'warning' | 'unhealthy' | 'noData' | 'unavailable' | 'stale';
+type WindowHours = 1 | 24 | 168;
+interface Signal<T> { state: State; source: string; checkedAt: string; data: T | null; }
+interface Point { at: string; value: number; }
+interface Snapshot {
+  from: string;
+  to: string;
+  api: Signal<{requests: number; serverErrors: number; rateLimited: number}>;
+  latency: Signal<{value: number}>;
+  database: Signal<{durationMs: number}>;
+  cpu: Signal<Point[]>;
+  memory: Signal<Point[]>;
+  dependencies: {name: string; impact: string; state: State; source: string; checkedAt: string}[];
+  lastBackup: Signal<{value: number}>;
+  lastRestore: Signal<{value: number}>;
+}
+
+const TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+const DATE_TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+@Component({
+  selector: 'app-engineering-dashboard',
+  standalone: true,
+  imports: [DecimalPipe, RouterLink, MatButtonModule],
+  templateUrl: './engineering-dashboard.component.html',
+  styleUrl: './engineering-dashboard.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class EngineeringDashboardComponent {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(APP_CONFIG);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly requests = new Subject<WindowHours>();
+
+  readonly windows: {value: WindowHours; label: string}[] = [
+    {value: 1, label: '1 h'}, {value: 24, label: '24 h'}, {value: 168, label: '7 dias'}
+  ];
+  readonly window = signal<WindowHours>(24);
+  readonly snapshot = signal<Snapshot | null>(null);
+  readonly loading = signal(true);
+  readonly unavailable = signal(false);
+  readonly cursor = signal(100);
+
+  constructor() {
+    this.requests.pipe(
+      switchMap(hours => this.http.get<Snapshot>(
+        `${this.config.apiEndpoint}/engineering/overview`, { params: { hours } }
+      ).pipe(map(snapshot => ({snapshot, failed: false})),
+             catchError(() => of({snapshot: null, failed: true})))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(result => {
+      this.snapshot.set(result.snapshot);
+      this.unavailable.set(result.failed);
+      this.loading.set(false);
+    });
+    this.load(24);
+  }
+
+  load(hours: WindowHours) {
+    this.window.set(hours);
+    this.loading.set(true);
+    this.unavailable.set(false);
+    this.snapshot.set(null);
+    this.cursor.set(100);
+    this.requests.next(hours);
+  }
+
+  stateLabel(state: State, healthy = 'Operacional') {
+    return {ok: healthy, warning: 'Degradado', unhealthy: 'Falha',
+      noData: 'Sem dados', unavailable: 'Consulta indisponível', stale: 'Dados atrasados'}[state];
+  }
+
+  formatTime(value: string, date = true) {
+    return (date ? DATE_TIME : TIME).format(new Date(value));
+  }
+
+  epochTime(value: number | undefined) {
+    return value && value <= Date.now() / 1000 ? DATE_TIME.format(new Date(value * 1000)) : 'Sem dados';
+  }
+
+  percentage(errors: number, total: number) {
+    return total > 0 ? 100 * errors / total : null;
+  }
+
+  selectedTime(data: Snapshot) {
+    const start = Date.parse(data.from), end = Date.parse(data.to);
+    return new Date(start + (end - start) * this.cursor() / 100).toISOString();
+  }
+
+  selectedValue(points: Point[] | null, data: Snapshot) {
+    const at = Date.parse(this.selectedTime(data));
+    const maxGap = 2 * Math.max(60000, this.window() * 20000);
+    const nearest = (points ?? []).reduce<Point | null>((best, p) =>
+      !best || Math.abs(Date.parse(p.at) - at) < Math.abs(Date.parse(best.at) - at) ? p : best, null);
+    return nearest && Math.abs(Date.parse(nearest.at) - at) <= maxGap ? nearest.value : null;
+  }
+
+  chartMax(points: Point[] | null, memory: boolean) {
+    return memory ? Math.max(1, Math.ceil(Math.max(0, ...(points ?? []).map(p => p.value)))) : 100;
+  }
+
+  chartPath(points: Point[] | null, data: Snapshot, max: number) {
+    const end = Date.parse(data.to), start = Date.parse(data.from), span = end - start;
+    const maxGap = 2 * Math.max(60000, this.window() * 20000);
+    let previous = -Infinity;
+    return (points ?? []).map(p => {
+      const at = Date.parse(p.at);
+      const x = Math.max(1, Math.min(599, (at - start) / span * 598 + 1));
+      const y = 99 - Math.min(1, p.value / max) * 98;
+      const command = at - previous > maxGap ? 'M' : 'L';
+      previous = at;
+      return `${command}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+  }
+}
