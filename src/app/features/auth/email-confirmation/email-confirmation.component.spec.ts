@@ -97,7 +97,7 @@ describe('EmailConfirmationComponent', () => {
       PENDING_EMAIL_CONFIRMATION_SENT_AT_KEY,
       jasmine.any(String)
     );
-    expect(fixture.nativeElement.textContent).toContain('Enviamos um código para o seu e-mail. Pode levar alguns instantes.');
+    expect(fixture.nativeElement.textContent).toContain('Procure o código de 6 dígitos no seu e-mail. Pode levar alguns instantes.');
     expect(fixture.nativeElement.textContent).toContain('Enviar outro código (30s)');
   });
 
@@ -133,7 +133,7 @@ describe('EmailConfirmationComponent', () => {
     expect(userServiceMock.sendEmailConfirmationCode).toHaveBeenCalledWith('pessoa@exemplo.com');
     expect(component.hasSentCode).toBeTrue();
     expect(component.codeControl.enabled).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Código enviado. Ele vale por 24 horas.');
+    expect(fixture.nativeElement.textContent).toContain('Procure o código de 6 dígitos no seu e-mail. Ele vale por 24 horas.');
   });
 
   it('shows a temporary success message and waits 30 seconds before allowing another code', fakeAsync(() => {
@@ -145,7 +145,7 @@ describe('EmailConfirmationComponent', () => {
     const sendButton = fixture.nativeElement.querySelector('.email-confirmation__card button') as HTMLButtonElement;
     expect(component.resendCooldownSeconds).toBe(30);
     expect(sendButton.disabled).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Enviamos um código para o seu e-mail.');
+    expect(fixture.nativeElement.textContent).toContain('Procure o código de 6 dígitos no seu e-mail.');
     expect(fixture.nativeElement.textContent).toContain('Enviar outro código (30s)');
 
     tick(1000);

@@ -96,7 +96,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
     this._browserStorage.setSessionItem(PENDING_EMAIL_CONFIRMATION_EMAIL_KEY, this.emailControl.value);
     if (automatically) {
       this.markCodeAsSent();
-      this.showSendFeedback('Enviamos um código para o seu e-mail. Pode levar alguns instantes.');
+      this.showSendFeedback('Procure o código de 6 dígitos no seu e-mail. Pode levar alguns instantes.');
     }
     this._userService
       .sendEmailConfirmationCode(this.emailControl.value)
@@ -114,7 +114,7 @@ export class EmailConfirmationComponent implements OnInit, OnDestroy {
         if (!automatically) {
           this.markCodeAsSent();
           this.codeControl.reset();
-          this.showSendFeedback(response?.successMessage || 'Código enviado para o seu e-mail.');
+          this.showSendFeedback('Procure o código de 6 dígitos no seu e-mail.');
         }
         this.isSendingCode = false;
         setTimeout(() => this._confirmationCode?.nativeElement.focus());
