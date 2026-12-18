@@ -64,6 +64,12 @@ const routes: Routes = [
     canActivate: [authGuardAdmin],
   },
   {
+    path: 'admin/engineering',
+    loadComponent: () =>
+      import('../features/admin/engineering/engineering-dashboard.component').then((m) => m.EngineeringDashboardComponent),
+    canActivate: [authGuardAdmin],
+  },
+  {
     path: 'admin/jobs',
     loadComponent: () =>
       import('../features/admin/jobs-dashboard/jobs-dashboard.component').then(

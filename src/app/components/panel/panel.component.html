@@ -37,6 +37,15 @@
 
   @if (isAdmin) {
     <div class="card">
+      <a routerLink="/admin/engineering" title="Abrir saúde do Sharebook">
+        <img class="card-img-top panel-item" src="assets/img/engenharia.svg" alt="Engenharia" />
+      </a>
+      <div class="card-body"><h5 class="card-title">Engenharia</h5></div>
+    </div>
+  }
+
+  @if (isAdmin) {
+    <div class="card">
       <a routerLink="/admin/jobs" title="Acompanhar jobs">
         <img class="card-img-top panel-item" src="../../../assets/img/jobs-despertador.png" alt="Painel de Jobs" />
       </a>
