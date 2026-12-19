@@ -16,11 +16,31 @@ interface ApiLatency { p50Milliseconds: number | null; p95Milliseconds: number |
 interface ApiRuntime { cpuCores: number | null; workingSetBytes: number | null; allocationBytesPerSecond: number | null; }
 interface ApiTrendPoint { at: string; requestsPerSecond: number; p95Milliseconds: number | null; serverErrorsPerSecond: number; rateLimitedPerSecond: number; }
 interface ApiRouteMetric { route: string; requests: number; p95Milliseconds: number | null; serverErrors: number; isInternal: boolean; }
+interface ApiHttpStatusPoint {
+  at: string;
+  successfulResponsesPerSecond: number;
+  redirectionsPerSecond: number;
+  clientErrorsPerSecond: number;
+  serverErrorsPerSecond: number;
+}
+interface ApiGc {
+  gen0CollectionsPerMinute: number | null;
+  gen1CollectionsPerMinute: number | null;
+  gen2CollectionsPerMinute: number | null;
+  heapBytes: number | null;
+  largeObjectHeapBytes: number | null;
+  pinnedObjectHeapBytes: number | null;
+  fragmentationBytes: number | null;
+  committedBytes: number | null;
+  pausePercent: number | null;
+}
 interface ApiExperience {
   latency: Signal<ApiLatency>;
   runtime: Signal<ApiRuntime>;
   trend: Signal<ApiTrendPoint[]>;
   routes: Signal<ApiRouteMetric[]>;
+  httpStatusHistory: Signal<ApiHttpStatusPoint[]>;
+  gc: Signal<ApiGc>;
 }
 interface Snapshot {
   from: string;
@@ -43,7 +63,9 @@ const EMPTY_API_EXPERIENCE: ApiExperience = {
   latency: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   runtime: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   trend: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
-  routes: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
+  routes: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  httpStatusHistory: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  gc: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
 };
 
 @Component({
@@ -149,7 +171,9 @@ export class EngineeringDashboardComponent {
     }).join(' ');
   }
 
-  apiExperience(data: Snapshot) { return data.apiExperience ?? EMPTY_API_EXPERIENCE; }
+  apiExperience(data: Snapshot): ApiExperience {
+    return {...EMPTY_API_EXPERIENCE, ...(data.apiExperience ?? {})};
+  }
 
   apiStatus(data: Snapshot) {
     const traffic = data.api.data;
@@ -172,6 +196,28 @@ export class EngineeringDashboardComponent {
       const y = 99 - Math.min(1, value / max) * 98;
       return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
     }).join(' ');
+  }
+
+  statusHistoryMax(points: ApiHttpStatusPoint[]) {
+    return Math.max(.1, ...points.flatMap(point => [point.successfulResponsesPerSecond, point.redirectionsPerSecond,
+      point.clientErrorsPerSecond, point.serverErrorsPerSecond])) * 1.12;
+  }
+
+  statusHistoryPath(points: ApiHttpStatusPoint[], status: 'success' | 'redirect' | 'clientError' | 'serverError') {
+    if (points.length === 0) return '';
+    const max = this.statusHistoryMax(points);
+    const valueFor = (point: ApiHttpStatusPoint) => ({success: point.successfulResponsesPerSecond,
+      redirect: point.redirectionsPerSecond, clientError: point.clientErrorsPerSecond,
+      serverError: point.serverErrorsPerSecond})[status];
+    return points.map((point, index) => {
+      const x = points.length === 1 ? 300 : index / (points.length - 1) * 598 + 1;
+      const y = 99 - Math.min(1, valueFor(point) / max) * 98;
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+  }
+
+  gcFragmentation(gc: ApiGc) {
+    return gc.heapBytes && gc.fragmentationBytes !== null ? 100 * gc.fragmentationBytes / gc.heapBytes : null;
   }
 
   visibleRoutes(data: Snapshot) {

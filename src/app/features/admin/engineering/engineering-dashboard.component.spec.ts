@@ -70,7 +70,12 @@ describe('EngineeringDashboardComponent', () => {
       routes: {...noData, state: 'ok', data: [
         {route: 'api/Book/Slug/{slug}', requests: 40, p95Milliseconds: 90, serverErrors: 0, isInternal: false},
         {route: 'api/Operations/JobExecutor', requests: 5, p95Milliseconds: 2400, serverErrors: 0, isInternal: true}
-      ]}
+      ]},
+      httpStatusHistory: {...noData, state: 'ok', data: [{at: time, successfulResponsesPerSecond: 1,
+        redirectionsPerSecond: 0, clientErrorsPerSecond: .1, serverErrorsPerSecond: 0}]},
+      gc: {...noData, state: 'ok', data: {gen0CollectionsPerMinute: 12, gen1CollectionsPerMinute: 2,
+        gen2CollectionsPerMinute: 1, heapBytes: 104857600, largeObjectHeapBytes: 10485760,
+        pinnedObjectHeapBytes: 0, fragmentationBytes: 1048576, committedBytes: 120586240, pausePercent: .02}}
     };
     http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, apiExperience});
     fixture.detectChanges();
@@ -80,5 +85,13 @@ describe('EngineeringDashboardComponent', () => {
     fixture.componentInstance.showInternalRoutes.set(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('api/Operations/JobExecutor');
+
+    const details = fixture.nativeElement.querySelectorAll('details') as NodeListOf<HTMLDetailsElement>;
+    details[0].open = true;
+    details[2].open = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Histórico de status');
+    expect(fixture.nativeElement.textContent).toContain('GC .NET');
+    expect(fixture.nativeElement.textContent).toContain('LOH · objetos grandes');
   });
 });

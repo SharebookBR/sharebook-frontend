@@ -122,6 +122,27 @@
             </section>
           }
 
+          <details class="status-history-card">
+            <summary><span><span class="card-kicker">Diagnóstico HTTP</span><b>Histórico de status</b></span><span>2xx, 3xx, 4xx e 5xx</span></summary>
+            @if (experience.httpStatusHistory.data; as statuses) {
+              @let lastStatus = statuses[statuses.length - 1];
+              <div class="status-history-copy"><p>Respostas por minuto nas rotas de produto. O 429 continua detalhado acima, sem fingir que é erro do servidor.</p><span>{{ statusHistoryMax(statuses) * 60 | number:'1.0-0' }} rpm teto</span></div>
+              <div class="status-legend" aria-label="Legenda do histórico HTTP">
+                <span class="http-success"><i></i>2xx <b>{{ lastStatus.successfulResponsesPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
+                <span class="http-redirect"><i></i>3xx <b>{{ lastStatus.redirectionsPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
+                <span class="http-client"><i></i>4xx <b>{{ lastStatus.clientErrorsPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
+                <span class="http-server"><i></i>5xx <b>{{ lastStatus.serverErrorsPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
+              </div>
+              <svg class="status-history-chart" viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de códigos de status HTTP">
+                <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
+                <path [attr.d]="statusHistoryPath(statuses, 'success')" class="status-line http-success" />
+                <path [attr.d]="statusHistoryPath(statuses, 'redirect')" class="status-line http-redirect" />
+                <path [attr.d]="statusHistoryPath(statuses, 'clientError')" class="status-line http-client" />
+                <path [attr.d]="statusHistoryPath(statuses, 'serverError')" class="status-line http-server" />
+              </svg>
+            } @else { <p class="runtime-empty">{{ stateLabel(experience.httpStatusHistory.state) }} — sem série de status HTTP confirmada.</p> }
+          </details>
+
           <section class="routes-card">
             <div class="section-heading">
               <div><span class="card-kicker">Diagnóstico</span><h2>Rotas que mais pesam</h2><p>Volume na janela e p95 atual, para achar onde olhar primeiro.</p></div>
@@ -155,6 +176,21 @@
                 <div><small>Alocação do GC</small><b>{{ runtime.allocationBytesPerSecond === null ? '—' : (runtime.allocationBytesPerSecond / 1048576 | number:'1.0-1') + ' MiB/s' }}</b></div>
               </div>
             } @else { <p class="runtime-empty">{{ stateLabel(experience.runtime.state) }} — sem leitura de runtime confirmada.</p> }
+            <details class="gc-card">
+              <summary><span><span class="card-kicker">Coletor de memória</span><b>GC .NET</b></span><span>gerações, heap e pausas</span></summary>
+              @if (experience.gc.data; as gc) {
+                <div class="gc-metrics">
+                  <div><small>Coletas / min</small><b>Gen0 {{ gc.gen0CollectionsPerMinute | number:'1.0-1' }} · Gen1 {{ gc.gen1CollectionsPerMinute | number:'1.0-1' }} · Gen2 {{ gc.gen2CollectionsPerMinute | number:'1.0-1' }}</b></div>
+                  <div><small>Heap após a última coleta</small><b>{{ gc.heapBytes === null ? '—' : (gc.heapBytes / 1048576 | number:'1.0-1') + ' MiB' }}</b></div>
+                  <div><small>LOH · objetos grandes</small><b>{{ gc.largeObjectHeapBytes === null ? '—' : (gc.largeObjectHeapBytes / 1048576 | number:'1.0-1') + ' MiB' }}</b></div>
+                  <div><small>POH · objetos fixados</small><b>{{ gc.pinnedObjectHeapBytes === null ? '—' : (gc.pinnedObjectHeapBytes / 1048576 | number:'1.0-1') + ' MiB' }}</b></div>
+                  <div><small>Fragmentação</small><b>{{ gc.fragmentationBytes === null ? '—' : (gc.fragmentationBytes / 1048576 | number:'1.0-1') + ' MiB' }} @if (gcFragmentation(gc) !== null) { <em>{{ gcFragmentation(gc) | number:'1.0-1' }}%</em> }</b></div>
+                  <div><small>Memória comprometida</small><b>{{ gc.committedBytes === null ? '—' : (gc.committedBytes / 1048576 | number:'1.0-1') + ' MiB' }}</b></div>
+                  <div><small>Tempo em pausa</small><b>{{ gc.pausePercent === null ? '—' : (gc.pausePercent | number:'1.0-3') + '%' }}</b></div>
+                </div>
+                <p class="gc-note">Valores do último ciclo concluído; as taxas usam média móvel de cinco minutos.</p>
+              } @else { <p class="runtime-empty">{{ stateLabel(experience.gc.state) }} — sem telemetria de GC confirmada.</p> }
+            </details>
           </details>
         </section>
       }
