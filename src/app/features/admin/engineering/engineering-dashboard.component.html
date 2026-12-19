@@ -1,59 +1,83 @@
-<div class="container engineering">
-  <nav aria-label="Breadcrumb"><a routerLink="/panel">Painel</a> <span aria-hidden="true">/</span> <a routerLink="/admin/analises">Análises</a> <span aria-hidden="true">/</span> Engenharia</nav>
+<div class="engineering-shell">
+  <div class="container engineering">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb">
+        <li><a routerLink="/panel">Painel</a></li>
+        <li><a routerLink="/admin/analises">Análises</a></li>
+        <li aria-current="page">Engenharia</li>
+      </ol>
+    </nav>
   <header class="header">
-    <div><h1>Saúde do Sharebook</h1><p>Veja o que está fora do normal e onde investigar primeiro.</p></div>
+    <div class="heading-copy">
+      <span class="eyebrow">Observabilidade</span>
+      <h1>Saúde do Sharebook</h1>
+      <p>Leituras objetivas para descobrir o que merece atenção primeiro.</p>
+    </div>
     <div class="controls" role="group" aria-label="Período">
-      @for (option of windows; track option.value) {
-        <button type="button" mat-button [class.selected]="window() === option.value"
-          [attr.aria-pressed]="window() === option.value" (click)="load(option.value)">{{ option.label }}</button>
-      }
-      <button type="button" mat-stroked-button (click)="load(window())" [disabled]="loading()">Atualizar</button>
+      <div class="period-picker">
+        @for (option of windows; track option.value) {
+          <button type="button" mat-button [class.selected]="window() === option.value"
+            [attr.aria-pressed]="window() === option.value" (click)="load(option.value)">{{ option.label }}</button>
+        }
+      </div>
+      <button type="button" mat-stroked-button class="refresh-button" (click)="load(window())" [disabled]="loading()">Atualizar</button>
     </div>
   </header>
 
-  @if (loading()) { <p role="status" class="notice">Consultando as fontes…</p> }
+  @if (loading()) { <p role="status" class="notice loading-notice">Consultando as fontes…</p> }
   @if (unavailable()) {
-    <p role="alert" class="notice">Não foi possível abrir o painel. Isso não confirma uma falha em todas as fontes.</p>
+    <p role="alert" class="notice unavailable-notice">Não foi possível abrir o painel. Isso não confirma uma falha em todas as fontes.</p>
   }
   @if (snapshot(); as data) {
     @if (data.database.state === 'unhealthy' || data.database.state === 'warning') {
       <p class="notice warn" role="status">O teste de conexão com o banco retornou {{ stateLabel(data.database.state) }}.</p>
     }
-    <div class="summary">
-      <article>
-        <div class="card-heading"><h2>API Sharebook</h2>
-          <span class="badge neutral">{{ stateLabel(data.api.state, 'Com tráfego') }}</span>
+    <section class="summary" aria-label="Resumo da saúde">
+      <article class="summary-card api-card">
+        <div class="card-heading"><div><span class="card-kicker">Tráfego</span><h2>API Sharebook</h2></div>
+          <span class="badge neutral"><span class="status-dot"></span>{{ stateLabel(data.api.state, 'Com tráfego') }}</span>
         </div>
         @if (data.latency.data; as latency) {
-          <strong>{{ latency.value | number:'1.0-0' }} ms de p95</strong>
+          <strong class="metric-value">{{ latency.value | number:'1.0-0' }} <em>ms</em></strong>
+          <p class="metric-label">p95 de resposta</p>
           <small>{{ data.latency.source }}</small>
         } @else if (data.api.data; as api) {
-          <strong>{{ api.requests | number }} requisições</strong>
-        } @else { <strong>Sem leitura de tráfego</strong> }
-        @if (data.api.data; as api) {
-          <p>{{ percentage(api.serverErrors, api.requests) | number:'1.0-2' }}% de 5xx · {{ api.rateLimited | number }} respostas 429</p>
-        } @else { <p>Sem eventos de log confirmados nesta janela.</p> }
-        <small>{{ data.api.source }} · consulta às {{ formatTime(data.api.checkedAt, false) }}</small>
+          <strong class="metric-value">{{ api.requests | number }} <em>requisições</em></strong>
+          <p class="metric-label">na janela selecionada</p>
+          <p class="metric-detail">{{ percentage(api.serverErrors, api.requests) | number:'1.0-2' }}% de 5xx <span aria-hidden="true">·</span> {{ api.rateLimited | number }} respostas 429</p>
+        } @else {
+          <strong class="metric-empty">Sem leitura de tráfego</strong>
+          <p class="metric-detail">Sem eventos de log confirmados nesta janela.</p>
+        }
+        <small class="card-footer">{{ data.api.source }} <span aria-hidden="true">·</span> {{ formatTime(data.api.checkedAt, false) }}</small>
       </article>
-      <article>
-        <div class="card-heading"><h2>Banco de dados</h2>
-          <span class="badge" [attr.data-state]="data.database.state">{{ stateLabel(data.database.state, 'Responde') }}</span>
+
+      <article class="summary-card database-card">
+        <div class="card-heading"><div><span class="card-kicker">Conectividade</span><h2>Banco de dados</h2></div>
+          <span class="badge" [attr.data-state]="data.database.state"><span class="status-dot"></span>{{ stateLabel(data.database.state, 'Responde') }}</span>
         </div>
-        <strong>{{ data.database.state === 'ok' ? 'Conexão OK' : stateLabel(data.database.state) }}</strong>
-        <p>Teste de conexão; não mede saturação do pool.</p>
-        <small>{{ data.database.source }} · consulta às {{ formatTime(data.database.checkedAt, false) }}</small>
+        <strong class="metric-value">{{ data.database.state === 'ok' ? 'Conexão OK' : stateLabel(data.database.state) }}</strong>
+        <p class="metric-label">teste de disponibilidade</p>
+        <p class="metric-detail">Confirma a conexão; não mede saturação do pool.</p>
+        <small class="card-footer">{{ data.database.source }} <span aria-hidden="true">·</span> {{ formatTime(data.database.checkedAt, false) }}</small>
       </article>
-      <article>
-        <div class="card-heading"><h2>Peças externas</h2><span class="badge neutral">Por integração</span></div>
-        <strong>Impacto no leitor</strong><p>Conexão, fila e entrega são sinais diferentes.</p>
-        <small>Sem dados não equivale a saudável.</small>
+
+      <article class="summary-card coverage-card">
+        <div class="card-heading"><div><span class="card-kicker">Cobertura</span><h2>Sinais externos</h2></div><span class="badge neutral">Por integração</span></div>
+        <strong class="metric-value">O que chega ao leitor</strong>
+        <p class="metric-label">serviços e continuidade</p>
+        <p class="metric-detail">Conexão, fila e entrega são sinais independentes.</p>
+        <small class="card-footer">Sem dados não equivale a saudável.</small>
       </article>
-    </div>
-    <article class="resource">
-      <div class="card-heading"><h2>Recursos da VPS</h2><span class="badge neutral">Coolify Sentinel</span></div>
-      <p>{{ formatTime(data.from) }} a {{ formatTime(data.to) }} · horário de São Paulo</p>
+    </section>
+
+    <article class="resource resource-card">
+      <div class="resource-header">
+        <div><span class="card-kicker">Infraestrutura</span><h2>Recursos da VPS</h2><p>{{ formatTime(data.from) }} <span aria-hidden="true">→</span> {{ formatTime(data.to) }} <span class="timezone">horário de São Paulo</span></p></div>
+        <span class="source-chip">Coolify Sentinel</span>
+      </div>
       @if (data.cpu.data || data.memory.data) {
-        <label class="timeline">Momento selecionado: {{ formatTime(selectedTime(data)) }}
+        <label class="timeline">Momento selecionado: <b>{{ formatTime(selectedTime(data)) }}</b>
           <input #timeline type="range" min="0" max="100" [value]="cursor()"
             aria-label="Momento comum nos dois gráficos" (input)="cursor.set(timeline.valueAsNumber)" />
         </label>
@@ -61,8 +85,8 @@
       <div class="series">
         @for (series of [{name: 'CPU do host', value: data.cpu, memory: false},
           {name: 'Memória disponível', value: data.memory, memory: true}]; track series.name) {
-          <section>
-            <h3>{{ series.name }}</h3>
+          <section class="series-card">
+            <div class="series-heading"><h3>{{ series.name }}</h3><span class="series-unit">{{ series.memory ? 'GiB livres' : '% de uso' }}</span></div>
             @if (series.value.data; as points) {
               @if (series.value.state === 'stale') { <p class="stale">Dados atrasados</p> }
               <div class="plot">
@@ -76,18 +100,24 @@
                 </svg>
               </div>
               @if (selectedValue(points, data) !== null) {
-                <p>No horário: <b>{{ selectedValue(points, data) | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</b></p>
+                <p class="selected-reading">No horário: <b>{{ selectedValue(points, data) | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</b></p>
               } @else { <p>Sem amostra perto do horário.</p> }
-              <small>Último ponto: {{ formatTime(points[points.length - 1].at) }} ·
+              <small class="series-footer">Último ponto: {{ formatTime(points[points.length - 1].at) }} <span aria-hidden="true">·</span>
                 {{ points[points.length - 1].value | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</small>
-            } @else { <p class="empty">{{ stateLabel(series.value.state) }}</p> }
+            } @else {
+              <div class="series-empty">
+                <span class="empty-icon" aria-hidden="true"></span>
+                <p class="empty">{{ stateLabel(series.value.state) }}</p>
+                <small>Aguardando uma fonte legível pela API.</small>
+              </div>
+            }
           </section>
         }
       </div>
     </article>
     <div class="lower">
-      <article>
-        <div class="card-heading"><h2>Dependências por impacto</h2></div>
+      <article class="dependencies-card">
+        <div class="section-heading"><div><span class="card-kicker">Ecossistema</span><h2>Dependências por impacto</h2></div><p>O que pode afetar a experiência de leitura.</p></div>
         <ul class="dependency">
           @for (dependency of data.dependencies; track dependency.name) {
             <li><b>{{ dependency.name }}</b><span>{{ dependency.impact }}</span>
@@ -98,16 +128,17 @@
           }
         </ul>
       </article>
-      <article>
-        <div class="card-heading"><h2>Continuidade</h2></div>
+      <article class="continuity-card">
+        <div class="section-heading"><div><span class="card-kicker">Resiliência</span><h2>Continuidade</h2></div></div>
         <dl>
           <dt>Último backup enviado</dt>
           <dd>{{ data.lastBackup.data ? epochTime(data.lastBackup.data.value) : stateLabel(data.lastBackup.state) }}</dd>
           <dt>Última restauração testada</dt>
           <dd>{{ data.lastRestore.data ? epochTime(data.lastRestore.data.value) : stateLabel(data.lastRestore.state) }}</dd>
         </dl>
-        <small>Backup enviado não prova restauração.</small>
+        <small class="continuity-note">Backup enviado não prova restauração.</small>
       </article>
     </div>
   }
+  </div>
 </div>
