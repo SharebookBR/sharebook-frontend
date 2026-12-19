@@ -42,6 +42,36 @@ interface ApiExperience {
   httpStatusHistory: Signal<ApiHttpStatusPoint[]>;
   gc: Signal<ApiGc>;
 }
+interface DatabasePressure {
+  connections: number | null;
+  activeSessions: number | null;
+  waitingSessions: number | null;
+  locks: number | null;
+}
+interface DatabaseEfficiency {
+  cacheHitPercent: number | null;
+  deadlocks: number | null;
+  rollbacks: number | null;
+  sizeBytes: number | null;
+}
+interface DatabaseTrendPoint {
+  at: string;
+  connections: number | null;
+  cacheHitPercent: number | null;
+  sizeBytes: number | null;
+}
+interface DatabaseStatement {
+  queryId: string;
+  totalSeconds: number;
+  calls: number;
+  averageMilliseconds: number | null;
+}
+interface DatabaseExperience {
+  pressure: Signal<DatabasePressure>;
+  efficiency: Signal<DatabaseEfficiency>;
+  trend: Signal<DatabaseTrendPoint[]>;
+  statements: Signal<DatabaseStatement[]>;
+}
 interface Snapshot {
   from: string;
   to: string;
@@ -54,6 +84,7 @@ interface Snapshot {
   lastBackup: Signal<{value: number}>;
   lastRestore: Signal<{value: number}>;
   apiExperience?: ApiExperience;
+  databaseExperience?: DatabaseExperience;
 }
 
 const TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
@@ -66,6 +97,12 @@ const EMPTY_API_EXPERIENCE: ApiExperience = {
   routes: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   httpStatusHistory: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   gc: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
+};
+const EMPTY_DATABASE_EXPERIENCE: DatabaseExperience = {
+  pressure: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  efficiency: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  trend: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  statements: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
 };
 
 @Component({
@@ -175,6 +212,10 @@ export class EngineeringDashboardComponent {
     return {...EMPTY_API_EXPERIENCE, ...(data.apiExperience ?? {})};
   }
 
+  databaseExperience(data: Snapshot): DatabaseExperience {
+    return {...EMPTY_DATABASE_EXPERIENCE, ...(data.databaseExperience ?? {})};
+  }
+
   apiStatus(data: Snapshot) {
     const traffic = data.api.data;
     if (traffic && traffic.serverErrors > 0) return {state: 'warning' as State, label: 'Atenção'};
@@ -223,5 +264,31 @@ export class EngineeringDashboardComponent {
   visibleRoutes(data: Snapshot) {
     const routes = this.apiExperience(data).routes.data ?? [];
     return routes.filter(route => this.showInternalRoutes() || !route.isInternal).slice(0, 8);
+  }
+
+  databaseStatus(data: Snapshot) {
+    const experience = this.databaseExperience(data);
+    const pressure = experience.pressure.data;
+    const efficiency = experience.efficiency.data;
+    if ((pressure?.waitingSessions ?? 0) > 0 || (efficiency?.deadlocks ?? 0) > 0)
+      return {state: 'warning' as State, label: 'Atenção'};
+    if (pressure) return {state: 'ok' as State, label: 'Sob controle'};
+    return {state: experience.pressure.state, label: this.stateLabel(experience.pressure.state, 'Monitorado')};
+  }
+
+  databaseChartMax(points: DatabaseTrendPoint[], metric: 'connections' | 'size') {
+    const values = points.map(point => metric === 'connections' ? point.connections ?? 0 : point.sizeBytes ?? 0);
+    return Math.max(metric === 'connections' ? 1 : 1048576, ...values) * 1.12;
+  }
+
+  databaseChartPath(points: DatabaseTrendPoint[], metric: 'connections' | 'size') {
+    if (points.length === 0) return '';
+    const max = this.databaseChartMax(points, metric);
+    return points.map((point, index) => {
+      const value = metric === 'connections' ? point.connections ?? 0 : point.sizeBytes ?? 0;
+      const x = points.length === 1 ? 300 : index / (points.length - 1) * 598 + 1;
+      const y = 99 - Math.min(1, value / max) * 98;
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
   }
 }

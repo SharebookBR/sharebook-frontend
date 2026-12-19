@@ -94,4 +94,23 @@ describe('EngineeringDashboardComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('GC .NET');
     expect(fixture.nativeElement.textContent).toContain('LOH · objetos grandes');
   });
+
+  it('renders database pressure separately from query efficiency', () => {
+    const databaseExperience = {
+      pressure: {...noData, state: 'ok', data: {connections: 3, activeSessions: 1, waitingSessions: 0, locks: 4}},
+      efficiency: {...noData, state: 'ok', data: {cacheHitPercent: 99.4, deadlocks: 0, rollbacks: 2, sizeBytes: 104857600}},
+      trend: {...noData, state: 'ok', data: [{at: time, connections: 3, cacheHitPercent: 99.4, sizeBytes: 104857600}]},
+      statements: {...noData, state: 'ok', data: [{queryId: 'safe-id', totalSeconds: 9, calls: 3, averageMilliseconds: 3000}]}
+    };
+    const fixture = TestBed.createComponent(EngineeringDashboardComponent);
+    http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, databaseExperience});
+    fixture.componentInstance.activeTab.set('database');
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Conexões abertas');
+    expect(page.textContent).toContain('99.4');
+    expect(page.textContent).toContain('safe-id');
+    expect(page.textContent).toContain('Consultas que mais custaram');
+  });
 });

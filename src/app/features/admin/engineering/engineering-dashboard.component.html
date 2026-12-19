@@ -196,14 +196,109 @@
       }
 
       @if (activeTab() === 'database') {
-        <section class="tab-panel single-panel" role="tabpanel" aria-label="Banco de dados">
-          <article class="summary-card database-card standalone-card">
-            <div class="card-heading"><div><span class="card-kicker">Conectividade</span><h2>Banco de dados</h2></div><span class="badge" [attr.data-state]="data.database.state"><span class="status-dot"></span>{{ stateLabel(data.database.state, 'Responde') }}</span></div>
-            <strong class="metric-value">{{ data.database.state === 'ok' ? 'Conexão OK' : stateLabel(data.database.state) }}</strong>
-            <p class="metric-label">teste de disponibilidade</p>
-            <p class="metric-detail">Confirma a conexão; não mede saturação do pool, locks ou queries lentas.</p>
-            <small class="card-footer">{{ data.database.source }} · {{ formatTime(data.database.checkedAt, false) }}</small>
-          </article>
+        @let database = databaseExperience(data);
+        @let databaseState = databaseStatus(data);
+        <section class="tab-panel database-tab" role="tabpanel" aria-label="Banco de dados">
+          <header class="api-intro database-intro">
+            <div>
+              <span class="card-kicker">PostgreSQL</span>
+              <h2>O banco está sustentando a aplicação?</h2>
+              <p>Pressão agora, eficiência na janela e as consultas que mais consumiram tempo — sem enviar texto SQL ao Grafana.</p>
+            </div>
+            <span class="badge api-status" [attr.data-state]="databaseState.state"><span class="status-dot"></span>{{ databaseState.label }}</span>
+          </header>
+
+          @if (database.pressure.data; as pressure) {
+            <div class="api-metrics database-metrics">
+              <article class="metric-card">
+                <span class="card-kicker">Conexões</span>
+                <strong class="metric-value">{{ pressure.connections === null ? '—' : (pressure.connections | number:'1.0-0') }}</strong>
+                <p class="metric-label">conexões abertas no Sharebook</p>
+                <small>{{ database.pressure.source }}</small>
+              </article>
+              <article class="metric-card">
+                <span class="card-kicker">Sessões</span>
+                <strong class="metric-value">{{ pressure.activeSessions === null ? '—' : (pressure.activeSessions | number:'1.0-0') }}</strong>
+                <p class="metric-label">em execução agora</p>
+                <small>{{ pressure.waitingSessions === null ? 'Sem leitura de espera' : (pressure.waitingSessions | number:'1.0-0') + ' aguardando lock' }}</small>
+              </article>
+              <article class="metric-card">
+                <span class="card-kicker">Locks</span>
+                <strong class="metric-value">{{ pressure.locks === null ? '—' : (pressure.locks | number:'1.0-0') }}</strong>
+                <p class="metric-label">locks concedidos agora</p>
+                <small>Espera por lock: {{ pressure.waitingSessions === null ? '—' : (pressure.waitingSessions | number:'1.0-0') }}</small>
+              </article>
+              <article class="metric-card">
+                <span class="card-kicker">Cache</span>
+                @if (database.efficiency.data?.cacheHitPercent !== null && database.efficiency.data?.cacheHitPercent !== undefined) {
+                  <strong class="metric-value">{{ database.efficiency.data!.cacheHitPercent | number:'1.0-1' }}<em>%</em></strong>
+                  <p class="metric-label">leituras atendidas em memória</p>
+                  <small>média móvel de 5 min</small>
+                } @else {
+                  <strong class="metric-empty">{{ stateLabel(database.efficiency.state) }}</strong>
+                  <p class="metric-detail">O cache ainda não teve uma leitura confirmada.</p>
+                }
+              </article>
+            </div>
+          } @else {
+            <article class="summary-card database-card standalone-card">
+              <div class="card-heading"><div><span class="card-kicker">Telemetria</span><h2>Banco de dados</h2></div><span class="badge" [attr.data-state]="database.pressure.state"><span class="status-dot"></span>{{ stateLabel(database.pressure.state) }}</span></div>
+              <strong class="metric-empty">{{ stateLabel(database.pressure.state) }}</strong>
+              <p class="metric-detail">A coleta do PostgreSQL ainda não confirmou pressão, locks e conexões.</p>
+              <small class="card-footer">{{ database.pressure.source }}</small>
+            </article>
+          }
+
+          @if (database.trend.data; as trend) {
+            <section class="api-charts" aria-label="Tendências do banco de dados">
+              <article class="api-chart-card">
+                <div class="chart-heading"><div><h3>Conexões abertas</h3><p>Somente o banco do Sharebook, sem misturar os demais bancos do servidor.</p></div><span>{{ databaseChartMax(trend, 'connections') | number:'1.0-0' }} teto</span></div>
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de conexões do banco">
+                  <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
+                  <path [attr.d]="databaseChartPath(trend, 'connections')" class="trend database-connections" />
+                </svg>
+              </article>
+              <article class="api-chart-card">
+                <div class="chart-heading"><div><h3>Tamanho do banco</h3><p>Ajuda a perceber crescimento e a planejar capacidade, sem confundir isso com memória da VPS.</p></div><span>{{ databaseChartMax(trend, 'size') / 1048576 | number:'1.0-0' }} MiB teto</span></div>
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico do tamanho do banco">
+                  <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
+                  <path [attr.d]="databaseChartPath(trend, 'size')" class="trend database-size" />
+                </svg>
+              </article>
+            </section>
+          }
+
+          <section class="routes-card statements-card">
+            <div class="section-heading"><div><span class="card-kicker">Eficiência</span><h2>Consultas que mais custaram</h2><p>Ordenadas pelo tempo total na janela. O identificador substitui o SQL para preservar dados da aplicação.</p></div></div>
+            @if (database.statements.data; as statements) {
+              <div class="routes-table statements-table" role="table" aria-label="Consultas mais custosas">
+                <div class="route-row route-header statement-row" role="row"><span>Query ID</span><span>Tempo total</span><span>Chamadas</span><span>Média</span></div>
+                @for (statement of statements; track statement.queryId) {
+                  <div class="route-row statement-row" role="row">
+                    <span class="route-name">{{ statement.queryId }}</span>
+                    <span>{{ statement.totalSeconds | number:'1.0-2' }} s</span>
+                    <span>{{ statement.calls | number:'1.0-0' }}</span>
+                    <span>{{ statement.averageMilliseconds === null ? '—' : (statement.averageMilliseconds | number:'1.0-1') + ' ms' }}</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="routes-empty"><b>{{ stateLabel(database.statements.state) }}</b><span>As estatísticas por consulta começaram a acumular quando ativamos o pg_stat_statements.</span></div>
+            }
+          </section>
+
+          <details class="status-history-card database-diagnostics">
+            <summary><span><span class="card-kicker">Diagnóstico</span><b>Saúde interna e integridade</b></span><span>deadlocks, rollbacks e tamanho</span></summary>
+            @if (database.efficiency.data; as efficiency) {
+              <div class="gc-metrics database-diagnostic-metrics">
+                <div><small>Deadlocks na janela</small><b>{{ efficiency.deadlocks === null ? '—' : (efficiency.deadlocks | number:'1.0-0') }}</b></div>
+                <div><small>Rollbacks na janela</small><b>{{ efficiency.rollbacks === null ? '—' : (efficiency.rollbacks | number:'1.0-0') }}</b></div>
+                <div><small>Tamanho atual</small><b>{{ efficiency.sizeBytes === null ? '—' : (efficiency.sizeBytes / 1048576 | number:'1.0-1') + ' MiB' }}</b></div>
+                <div><small>Teste pela aplicação</small><b>{{ data.database.state === 'ok' ? (data.database.data?.durationMs | number:'1.0-0') + ' ms' : stateLabel(data.database.state) }}</b></div>
+              </div>
+              <p class="gc-note">Deadlocks e rollbacks são contados dentro do período escolhido. O teste da aplicação é complementar; a fonte de verdade do banco acima é o Prometheus.</p>
+            } @else { <p class="runtime-empty">{{ stateLabel(database.efficiency.state) }} — sem leitura de eficiência do banco.</p> }
+          </details>
         </section>
       }
 
