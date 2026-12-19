@@ -7,138 +7,197 @@
         <li aria-current="page">Engenharia</li>
       </ol>
     </nav>
-  <header class="header">
-    <div class="heading-copy">
-      <span class="eyebrow">Observabilidade</span>
-      <h1>Saúde do Sharebook</h1>
-      <p>Leituras objetivas para descobrir o que merece atenção primeiro.</p>
-    </div>
-    <div class="controls" role="group" aria-label="Período">
-      <div class="period-picker">
-        @for (option of windows; track option.value) {
-          <button type="button" mat-button [class.selected]="window() === option.value"
-            [attr.aria-pressed]="window() === option.value" (click)="load(option.value)">{{ option.label }}</button>
-        }
+
+    <header class="header">
+      <div class="heading-copy">
+        <span class="eyebrow">Observabilidade</span>
+        <h1>Saúde do Sharebook</h1>
+        <p>Uma leitura por vez, do que a pessoa percebe até o diagnóstico técnico.</p>
       </div>
-      <button type="button" mat-stroked-button class="refresh-button" (click)="load(window())" [disabled]="loading()">Atualizar</button>
-    </div>
-  </header>
-
-  @if (loading()) { <p role="status" class="notice loading-notice">Consultando as fontes…</p> }
-  @if (unavailable()) {
-    <p role="alert" class="notice unavailable-notice">Não foi possível abrir o painel. Isso não confirma uma falha em todas as fontes.</p>
-  }
-  @if (snapshot(); as data) {
-    @if (data.database.state === 'unhealthy' || data.database.state === 'warning') {
-      <p class="notice warn" role="status">O teste de conexão com o banco retornou {{ stateLabel(data.database.state) }}.</p>
-    }
-    <section class="summary" aria-label="Resumo da saúde">
-      <article class="summary-card api-card">
-        <div class="card-heading"><div><span class="card-kicker">Tráfego</span><h2>API Sharebook</h2></div>
-          <span class="badge neutral"><span class="status-dot"></span>{{ stateLabel(data.api.state, 'Com tráfego') }}</span>
+      <div class="controls" role="group" aria-label="Período">
+        <div class="period-picker">
+          @for (option of windows; track option.value) {
+            <button type="button" mat-button [class.selected]="window() === option.value"
+              [attr.aria-pressed]="window() === option.value" (click)="load(option.value)">{{ option.label }}</button>
+          }
         </div>
-        @if (data.latency.data; as latency) {
-          <strong class="metric-value">{{ latency.value | number:'1.0-0' }} <em>ms</em></strong>
-          <p class="metric-label">p95 de resposta</p>
-          <small>{{ data.latency.source }}</small>
-        } @else if (data.api.data; as api) {
-          <strong class="metric-value">{{ api.requests | number }} <em>requisições</em></strong>
-          <p class="metric-label">na janela selecionada</p>
-          <p class="metric-detail">{{ percentage(api.serverErrors, api.requests) | number:'1.0-2' }}% de 5xx <span aria-hidden="true">·</span> {{ api.rateLimited | number }} respostas 429</p>
-        } @else {
-          <strong class="metric-empty">Sem leitura de tráfego</strong>
-          <p class="metric-detail">Sem eventos de log confirmados nesta janela.</p>
-        }
-        <small class="card-footer">{{ data.api.source }} <span aria-hidden="true">·</span> {{ formatTime(data.api.checkedAt, false) }}</small>
-      </article>
-
-      <article class="summary-card database-card">
-        <div class="card-heading"><div><span class="card-kicker">Conectividade</span><h2>Banco de dados</h2></div>
-          <span class="badge" [attr.data-state]="data.database.state"><span class="status-dot"></span>{{ stateLabel(data.database.state, 'Responde') }}</span>
-        </div>
-        <strong class="metric-value">{{ data.database.state === 'ok' ? 'Conexão OK' : stateLabel(data.database.state) }}</strong>
-        <p class="metric-label">teste de disponibilidade</p>
-        <p class="metric-detail">Confirma a conexão; não mede saturação do pool.</p>
-        <small class="card-footer">{{ data.database.source }} <span aria-hidden="true">·</span> {{ formatTime(data.database.checkedAt, false) }}</small>
-      </article>
-
-      <article class="summary-card coverage-card">
-        <div class="card-heading"><div><span class="card-kicker">Cobertura</span><h2>Sinais externos</h2></div><span class="badge neutral">Por integração</span></div>
-        <strong class="metric-value">O que chega ao leitor</strong>
-        <p class="metric-label">serviços e continuidade</p>
-        <p class="metric-detail">Conexão, fila e entrega são sinais independentes.</p>
-        <small class="card-footer">Sem dados não equivale a saudável.</small>
-      </article>
-    </section>
-
-    <article class="resource resource-card">
-      <div class="resource-header">
-        <div><span class="card-kicker">Infraestrutura</span><h2>Recursos da VPS</h2><p>{{ formatTime(data.from) }} <span aria-hidden="true">→</span> {{ formatTime(data.to) }} <span class="timezone">horário de São Paulo</span></p></div>
-        <span class="source-chip">Coolify Sentinel</span>
+        <button type="button" mat-stroked-button class="refresh-button" (click)="load(window())" [disabled]="loading()">Atualizar</button>
       </div>
-      @if (data.cpu.data || data.memory.data) {
-        <label class="timeline">Momento selecionado: <b>{{ formatTime(selectedTime(data)) }}</b>
-          <input #timeline type="range" min="0" max="100" [value]="cursor()"
-            aria-label="Momento comum nos dois gráficos" (input)="cursor.set(timeline.valueAsNumber)" />
-        </label>
-      }
-      <div class="series">
-        @for (series of [{name: 'CPU do host', value: data.cpu, memory: false},
-          {name: 'Memória disponível', value: data.memory, memory: true}]; track series.name) {
-          <section class="series-card">
-            <div class="series-heading"><h3>{{ series.name }}</h3><span class="series-unit">{{ series.memory ? 'GiB livres' : '% de uso' }}</span></div>
-            @if (series.value.data; as points) {
-              @if (series.value.state === 'stale') { <p class="stale">Dados atrasados</p> }
-              <div class="plot">
-                <span class="ceiling">{{ chartMax(points, series.memory) }}{{ series.memory ? ' GiB' : '%' }}</span>
-                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img"
-                  [attr.aria-label]="'Histórico de ' + series.name">
+    </header>
+
+    @if (loading()) { <p role="status" class="notice loading-notice">Consultando as fontes…</p> }
+    @if (unavailable()) { <p role="alert" class="notice unavailable-notice">Não foi possível abrir o painel. Isso não confirma uma falha em todas as fontes.</p> }
+
+    @if (snapshot(); as data) {
+      <nav class="dashboard-tabs" role="tablist" aria-label="Áreas de engenharia">
+        @for (tab of tabs; track tab.id) {
+          <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
+            [class.active]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">{{ tab.label }}</button>
+        }
+      </nav>
+
+      @if (activeTab() === 'api') {
+        @let experience = apiExperience(data);
+        @let status = apiStatus(data);
+        <section class="tab-panel api-tab" role="tabpanel" aria-label="API">
+          <header class="api-intro">
+            <div>
+              <span class="card-kicker">Experiência do leitor</span>
+              <h2>A API está respondendo bem?</h2>
+              <p>Rotas internas ficam fora da leitura principal para não confundirem operação com experiência.</p>
+            </div>
+            <span class="badge api-status" [attr.data-state]="status.state"><span class="status-dot"></span>{{ status.label }}</span>
+          </header>
+
+          <div class="api-metrics">
+            <article class="metric-card latency-card">
+              <span class="card-kicker">Latência</span>
+              @if (experience.latency.data; as latency) {
+                <div class="latency-values">
+                  <span><b>{{ latency.p50Milliseconds | number:'1.0-0' }}</b><small>p50 ms</small></span>
+                  <span class="featured"><b>{{ latency.p95Milliseconds | number:'1.0-0' }}</b><small>p95 ms</small></span>
+                  <span><b>{{ latency.p99Milliseconds | number:'1.0-0' }}</b><small>p99 ms</small></span>
+                </div>
+                <small>{{ experience.latency.source }} · média móvel de 5 min</small>
+              } @else {
+                <strong class="metric-empty">{{ stateLabel(experience.latency.state) }}</strong>
+                <p class="metric-detail">Ainda não há uma leitura de latência confirmada.</p>
+              }
+            </article>
+
+            <article class="metric-card">
+              <span class="card-kicker">Tráfego</span>
+              @if (data.api.data; as api) {
+                <strong class="metric-value">{{ api.requests | number }}</strong>
+                <p class="metric-label">requisições na janela</p>
+                <small>{{ data.api.source }}</small>
+              } @else {
+                <strong class="metric-empty">{{ stateLabel(data.api.state) }}</strong>
+                <p class="metric-detail">Sem eventos de log confirmados nesta janela.</p>
+              }
+            </article>
+
+            <article class="metric-card">
+              <span class="card-kicker">Respostas</span>
+              @if (data.api.data; as api) {
+                <strong class="metric-value">{{ percentage(api.serverErrors, api.requests) | number:'1.0-2' }}<em>%</em></strong>
+                <p class="metric-label">de respostas 5xx</p>
+                <small>{{ api.rateLimited | number }} respostas 429 na janela</small>
+              } @else {
+                <strong class="metric-empty">Sem leitura</strong>
+                <p class="metric-detail">A fonte de logs ainda não confirmou os status.</p>
+              }
+            </article>
+
+            <article class="metric-card">
+              <span class="card-kicker">Agora</span>
+              @if (experience.trend.data; as trend) {
+                @let last = trend[trend.length - 1];
+                <strong class="metric-value">{{ last.requestsPerSecond * 60 | number:'1.0-1' }}<em> rpm</em></strong>
+                <p class="metric-label">tráfego de produto no último ponto</p>
+                <small>{{ experience.trend.source }}</small>
+              } @else {
+                <strong class="metric-empty">{{ stateLabel(experience.trend.state) }}</strong>
+                <p class="metric-detail">Sem série de requisições confirmada.</p>
+              }
+            </article>
+          </div>
+
+          @if (experience.trend.data; as trend) {
+            <section class="api-charts" aria-label="Tendências da API">
+              <article class="api-chart-card">
+                <div class="chart-heading"><div><h3>Tráfego de produto</h3><p>Requisições por segundo; Ping e JobExecutor não entram aqui.</p></div><span>{{ apiChartMax(trend, 'requests') * 60 | number:'1.0-0' }} rpm pico</span></div>
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência de requisições da API">
                   <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
-                  <path [attr.d]="chartPath(points, data, chartMax(points, series.memory))"
-                    class="trend" [class.memory]="series.memory" />
-                  <line [attr.x1]="cursor() * 5.98 + 1" [attr.x2]="cursor() * 5.98 + 1" y1="0" y2="100" class="cursor" />
+                  <path [attr.d]="apiChartPath(trend, 'requests')" class="trend traffic" />
                 </svg>
+              </article>
+              <article class="api-chart-card">
+                <div class="chart-heading"><div><h3>p95 de resposta</h3><p>Tempo que 95% das rotas de produto não ultrapassam.</p></div><span>{{ apiChartMax(trend, 'latency') | number:'1.0-0' }} ms teto</span></div>
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência da latência p95 da API">
+                  <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
+                  <path [attr.d]="apiChartPath(trend, 'latency')" class="trend latency" />
+                </svg>
+              </article>
+            </section>
+          }
+
+          <section class="routes-card">
+            <div class="section-heading">
+              <div><span class="card-kicker">Diagnóstico</span><h2>Rotas que mais pesam</h2><p>Volume na janela e p95 atual, para achar onde olhar primeiro.</p></div>
+              <button type="button" class="internal-toggle" [class.selected]="showInternalRoutes()" (click)="showInternalRoutes.set(!showInternalRoutes())">
+                {{ showInternalRoutes() ? 'Ocultar rotas internas' : 'Incluir rotas internas' }}
+              </button>
+            </div>
+            @if (visibleRoutes(data).length) {
+              <div class="routes-table" role="table" aria-label="Rotas da API">
+                <div class="route-row route-header" role="row"><span>Rota</span><span>Requisições</span><span>p95</span><span>5xx</span></div>
+                @for (route of visibleRoutes(data); track route.route) {
+                  <div class="route-row" role="row" [class.internal]="route.isInternal">
+                    <span class="route-name">{{ route.route }} @if (route.isInternal) { <em>interna</em> }</span>
+                    <span>{{ route.requests | number:'1.0-0' }}</span>
+                    <span>{{ route.p95Milliseconds === null ? '—' : (route.p95Milliseconds | number:'1.0-0') + ' ms' }}</span>
+                    <span [class.has-errors]="route.serverErrors > 0">{{ route.serverErrors | number:'1.0-0' }}</span>
+                  </div>
+                }
               </div>
-              @if (selectedValue(points, data) !== null) {
-                <p class="selected-reading">No horário: <b>{{ selectedValue(points, data) | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</b></p>
-              } @else { <p>Sem amostra perto do horário.</p> }
-              <small class="series-footer">Último ponto: {{ formatTime(points[points.length - 1].at) }} <span aria-hidden="true">·</span>
-                {{ points[points.length - 1].value | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</small>
             } @else {
-              <div class="series-empty">
-                <span class="empty-icon" aria-hidden="true"></span>
-                <p class="empty">{{ stateLabel(series.value.state) }}</p>
-                <small>Aguardando uma fonte legível pela API.</small>
-              </div>
+              <div class="routes-empty"><b>{{ stateLabel(experience.routes.state) }}</b><span>As rotas aparecem quando a série Prometheus estiver disponível.</span></div>
             }
           </section>
-        }
-      </div>
-    </article>
-    <div class="lower">
-      <article class="dependencies-card">
-        <div class="section-heading"><div><span class="card-kicker">Ecossistema</span><h2>Dependências por impacto</h2></div><p>O que pode afetar a experiência de leitura.</p></div>
-        <ul class="dependency">
-          @for (dependency of data.dependencies; track dependency.name) {
-            <li><b>{{ dependency.name }}</b><span>{{ dependency.impact }}</span>
-              <span class="badge" [attr.data-state]="dependency.state"
-                [title]="dependency.source + ' · consulta às ' + formatTime(dependency.checkedAt, false)">
-                {{ stateLabel(dependency.state) }}
-              </span></li>
-          }
-        </ul>
-      </article>
-      <article class="continuity-card">
-        <div class="section-heading"><div><span class="card-kicker">Resiliência</span><h2>Continuidade</h2></div></div>
-        <dl>
-          <dt>Último backup enviado</dt>
-          <dd>{{ data.lastBackup.data ? epochTime(data.lastBackup.data.value) : stateLabel(data.lastBackup.state) }}</dd>
-          <dt>Última restauração testada</dt>
-          <dd>{{ data.lastRestore.data ? epochTime(data.lastRestore.data.value) : stateLabel(data.lastRestore.state) }}</dd>
-        </dl>
-        <small class="continuity-note">Backup enviado não prova restauração.</small>
-      </article>
-    </div>
-  }
+
+          <details class="runtime-card">
+            <summary><span><span class="card-kicker">Runtime</span><b>Dentro do processo da API</b></span><span>CPU, memória e alocação</span></summary>
+            @if (experience.runtime.data; as runtime) {
+              <div class="runtime-metrics">
+                <div><small>CPU</small><b>{{ runtime.cpuCores === null ? '—' : (runtime.cpuCores * 100 | number:'1.0-1') + '% de um core' }}</b></div>
+                <div><small>Memória de trabalho</small><b>{{ runtime.workingSetBytes === null ? '—' : (runtime.workingSetBytes / 1048576 | number:'1.0-0') + ' MiB' }}</b></div>
+                <div><small>Alocação do GC</small><b>{{ runtime.allocationBytesPerSecond === null ? '—' : (runtime.allocationBytesPerSecond / 1048576 | number:'1.0-1') + ' MiB/s' }}</b></div>
+              </div>
+            } @else { <p class="runtime-empty">{{ stateLabel(experience.runtime.state) }} — sem leitura de runtime confirmada.</p> }
+          </details>
+        </section>
+      }
+
+      @if (activeTab() === 'database') {
+        <section class="tab-panel single-panel" role="tabpanel" aria-label="Banco de dados">
+          <article class="summary-card database-card standalone-card">
+            <div class="card-heading"><div><span class="card-kicker">Conectividade</span><h2>Banco de dados</h2></div><span class="badge" [attr.data-state]="data.database.state"><span class="status-dot"></span>{{ stateLabel(data.database.state, 'Responde') }}</span></div>
+            <strong class="metric-value">{{ data.database.state === 'ok' ? 'Conexão OK' : stateLabel(data.database.state) }}</strong>
+            <p class="metric-label">teste de disponibilidade</p>
+            <p class="metric-detail">Confirma a conexão; não mede saturação do pool, locks ou queries lentas.</p>
+            <small class="card-footer">{{ data.database.source }} · {{ formatTime(data.database.checkedAt, false) }}</small>
+          </article>
+        </section>
+      }
+
+      @if (activeTab() === 'infrastructure') {
+        <section class="tab-panel" role="tabpanel" aria-label="Infraestrutura">
+          <article class="resource resource-card">
+            <div class="resource-header"><div><span class="card-kicker">Infraestrutura</span><h2>Recursos da VPS</h2><p>{{ formatTime(data.from) }} → {{ formatTime(data.to) }} <span class="timezone">horário de São Paulo</span></p></div><span class="source-chip">Coolify Sentinel</span></div>
+            @if (data.cpu.data || data.memory.data) { <label class="timeline">Momento selecionado: <b>{{ formatTime(selectedTime(data)) }}</b><input #timeline type="range" min="0" max="100" [value]="cursor()" aria-label="Momento comum nos dois gráficos" (input)="cursor.set(timeline.valueAsNumber)" /></label> }
+            <div class="series">
+              @for (series of [{name: 'CPU do host', value: data.cpu, memory: false}, {name: 'Memória disponível', value: data.memory, memory: true}]; track series.name) {
+                <section class="series-card"><div class="series-heading"><h3>{{ series.name }}</h3><span class="series-unit">{{ series.memory ? 'GiB livres' : '% de uso' }}</span></div>
+                  @if (series.value.data; as points) {
+                    @if (series.value.state === 'stale') { <p class="stale">Dados atrasados</p> }
+                    <div class="plot"><span class="ceiling">{{ chartMax(points, series.memory) }}{{ series.memory ? ' GiB' : '%' }}</span><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" [attr.aria-label]="'Histórico de ' + series.name"><path d="M0 1H600 M0 50H600 M0 99H600" class="grid" /><path [attr.d]="chartPath(points, data, chartMax(points, series.memory))" class="trend" [class.memory]="series.memory" /><line [attr.x1]="cursor() * 5.98 + 1" [attr.x2]="cursor() * 5.98 + 1" y1="0" y2="100" class="cursor" /></svg></div>
+                    @if (selectedValue(points, data) !== null) { <p class="selected-reading">No horário: <b>{{ selectedValue(points, data) | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</b></p> } @else { <p>Sem amostra perto do horário.</p> }
+                    <small class="series-footer">Último ponto: {{ formatTime(points[points.length - 1].at) }} · {{ points[points.length - 1].value | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</small>
+                  } @else { <div class="series-empty"><span class="empty-icon" aria-hidden="true"></span><p class="empty">{{ stateLabel(series.value.state) }}</p><small>Aguardando uma fonte legível pela API.</small></div> }
+                </section>
+              }
+            </div>
+          </article>
+        </section>
+      }
+
+      @if (activeTab() === 'continuity') {
+        <section class="tab-panel lower" role="tabpanel" aria-label="Continuidade">
+          <article class="dependencies-card"><div class="section-heading"><div><span class="card-kicker">Ecossistema</span><h2>Dependências por impacto</h2></div><p>O que pode afetar a experiência de leitura.</p></div><ul class="dependency">@for (dependency of data.dependencies; track dependency.name) { <li><b>{{ dependency.name }}</b><span>{{ dependency.impact }}</span><span class="badge" [attr.data-state]="dependency.state" [title]="dependency.source + ' · consulta às ' + formatTime(dependency.checkedAt, false)">{{ stateLabel(dependency.state) }}</span></li> }</ul></article>
+          <article class="continuity-card"><div class="section-heading"><div><span class="card-kicker">Resiliência</span><h2>Continuidade</h2></div></div><dl><dt>Último backup enviado</dt><dd>{{ data.lastBackup.data ? epochTime(data.lastBackup.data.value) : stateLabel(data.lastBackup.state) }}</dd><dt>Última restauração testada</dt><dd>{{ data.lastRestore.data ? epochTime(data.lastRestore.data.value) : stateLabel(data.lastRestore.state) }}</dd></dl><small class="continuity-note">Backup enviado não prova restauração.</small></article>
+        </section>
+      }
+    }
   </div>
 </div>

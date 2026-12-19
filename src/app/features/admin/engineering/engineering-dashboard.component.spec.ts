@@ -35,7 +35,8 @@ describe('EngineeringDashboardComponent', () => {
     http.expectOne(origin + '/engineering/overview?hours=24').flush(snapshot);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.textContent).toContain('100 requisições');
+    expect(page.textContent).toContain('100');
+    expect(page.textContent).toContain('requisições na janela');
     expect(page.textContent).toContain('2 respostas 429');
     expect(page.textContent).toContain('Sem dados');
     expect(page.textContent).not.toContain('Conexão OK');
@@ -55,7 +56,29 @@ describe('EngineeringDashboardComponent', () => {
     const fixture = TestBed.createComponent(EngineeringDashboardComponent);
     http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, cpu: {...noData,
       state:'stale', data:[{at: time, value: 12}]}});
+    fixture.componentInstance.activeTab.set('infrastructure');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Dados atrasados');
+  });
+
+  it('shows product routes first and reveals internal routes only on demand', () => {
+    const fixture = TestBed.createComponent(EngineeringDashboardComponent);
+    const apiExperience = {
+      latency: {...noData, state: 'ok', data: {p50Milliseconds: 40, p95Milliseconds: 90, p99Milliseconds: 130}},
+      runtime: noData,
+      trend: {...noData, state: 'ok', data: [{at: time, requestsPerSecond: 1, p95Milliseconds: 90, serverErrorsPerSecond: 0, rateLimitedPerSecond: 0}]},
+      routes: {...noData, state: 'ok', data: [
+        {route: 'api/Book/Slug/{slug}', requests: 40, p95Milliseconds: 90, serverErrors: 0, isInternal: false},
+        {route: 'api/Operations/JobExecutor', requests: 5, p95Milliseconds: 2400, serverErrors: 0, isInternal: true}
+      ]}
+    };
+    http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, apiExperience});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('api/Book/Slug/{slug}');
+    expect(fixture.nativeElement.textContent).not.toContain('api/Operations/JobExecutor');
+
+    fixture.componentInstance.showInternalRoutes.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('api/Operations/JobExecutor');
   });
 });

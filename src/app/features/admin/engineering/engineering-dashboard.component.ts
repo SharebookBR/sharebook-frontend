@@ -9,8 +9,19 @@ import { APP_CONFIG } from 'src/app/app-config.module';
 
 type State = 'ok' | 'warning' | 'unhealthy' | 'noData' | 'unavailable' | 'stale';
 type WindowHours = 1 | 24 | 168;
+type DashboardTab = 'api' | 'database' | 'infrastructure' | 'continuity';
 interface Signal<T> { state: State; source: string; checkedAt: string; data: T | null; }
 interface Point { at: string; value: number; }
+interface ApiLatency { p50Milliseconds: number | null; p95Milliseconds: number | null; p99Milliseconds: number | null; }
+interface ApiRuntime { cpuCores: number | null; workingSetBytes: number | null; allocationBytesPerSecond: number | null; }
+interface ApiTrendPoint { at: string; requestsPerSecond: number; p95Milliseconds: number | null; serverErrorsPerSecond: number; rateLimitedPerSecond: number; }
+interface ApiRouteMetric { route: string; requests: number; p95Milliseconds: number | null; serverErrors: number; isInternal: boolean; }
+interface ApiExperience {
+  latency: Signal<ApiLatency>;
+  runtime: Signal<ApiRuntime>;
+  trend: Signal<ApiTrendPoint[]>;
+  routes: Signal<ApiRouteMetric[]>;
+}
 interface Snapshot {
   from: string;
   to: string;
@@ -22,11 +33,18 @@ interface Snapshot {
   dependencies: {name: string; impact: string; state: State; source: string; checkedAt: string}[];
   lastBackup: Signal<{value: number}>;
   lastRestore: Signal<{value: number}>;
+  apiExperience?: ApiExperience;
 }
 
 const TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
 const DATE_TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const EMPTY_API_EXPERIENCE: ApiExperience = {
+  latency: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  runtime: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  trend: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  routes: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
+};
 
 @Component({
   selector: 'app-engineering-dashboard',
@@ -50,6 +68,14 @@ export class EngineeringDashboardComponent {
   readonly loading = signal(true);
   readonly unavailable = signal(false);
   readonly cursor = signal(100);
+  readonly activeTab = signal<DashboardTab>('api');
+  readonly showInternalRoutes = signal(false);
+  readonly tabs: {id: DashboardTab; label: string}[] = [
+    {id: 'api', label: 'API'},
+    {id: 'database', label: 'Banco de dados'},
+    {id: 'infrastructure', label: 'Infraestrutura'},
+    {id: 'continuity', label: 'Continuidade'}
+  ];
 
   constructor() {
     this.requests.pipe(
@@ -121,5 +147,35 @@ export class EngineeringDashboardComponent {
       previous = at;
       return `${command}${x.toFixed(1)} ${y.toFixed(1)}`;
     }).join(' ');
+  }
+
+  apiExperience(data: Snapshot) { return data.apiExperience ?? EMPTY_API_EXPERIENCE; }
+
+  apiStatus(data: Snapshot) {
+    const traffic = data.api.data;
+    if (traffic && traffic.serverErrors > 0) return {state: 'warning' as State, label: 'Atenção'};
+    if (this.apiExperience(data).latency.data) return {state: 'ok' as State, label: 'Experiência monitorada'};
+    return {state: data.api.state, label: this.stateLabel(data.api.state, 'Com tráfego')};
+  }
+
+  apiChartMax(points: ApiTrendPoint[], metric: 'requests' | 'latency') {
+    const values = points.map(point => metric === 'requests' ? point.requestsPerSecond : point.p95Milliseconds ?? 0);
+    return Math.max(metric === 'latency' ? 100 : .1, ...values) * 1.12;
+  }
+
+  apiChartPath(points: ApiTrendPoint[], metric: 'requests' | 'latency') {
+    if (points.length === 0) return '';
+    const max = this.apiChartMax(points, metric);
+    return points.map((point, index) => {
+      const value = metric === 'requests' ? point.requestsPerSecond : point.p95Milliseconds ?? 0;
+      const x = points.length === 1 ? 300 : index / (points.length - 1) * 598 + 1;
+      const y = 99 - Math.min(1, value / max) * 98;
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+  }
+
+  visibleRoutes(data: Snapshot) {
+    const routes = this.apiExperience(data).routes.data ?? [];
+    return routes.filter(route => this.showInternalRoutes() || !route.isInternal).slice(0, 8);
   }
 }
