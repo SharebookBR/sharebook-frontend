@@ -100,7 +100,7 @@ describe('EngineeringDashboardComponent', () => {
       pressure: {...noData, state: 'ok', data: {connections: 3, activeSessions: 1, waitingSessions: 0, locks: 4}},
       efficiency: {...noData, state: 'ok', data: {cacheHitPercent: 99.4, deadlocks: 0, rollbacks: 2, sizeBytes: 104857600}},
       trend: {...noData, state: 'ok', data: [{at: time, connections: 3, cacheHitPercent: 99.4, sizeBytes: 104857600}]},
-      statements: {...noData, state: 'ok', data: [{queryId: 'safe-id', totalSeconds: 9, calls: 3, averageMilliseconds: 3000}]}
+      statements: {...noData, state: 'ok', data: [{queryId: '42', queryPreview: 'SELECT "Id", "Title" FROM "Books" WHERE "Id" = $1', totalSeconds: 9, calls: 3, averageMilliseconds: 3000}]}
     };
     const fixture = TestBed.createComponent(EngineeringDashboardComponent);
     http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, databaseExperience});
@@ -110,7 +110,7 @@ describe('EngineeringDashboardComponent', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('Conexões abertas');
     expect(page.textContent).toContain('99.4');
-    expect(page.textContent).toContain('safe-id');
+    expect(page.textContent).toContain('SELECT "Id", "Title" FROM "Books"');
     expect(page.textContent).toContain('Consultas que mais custaram');
   });
 });

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, TemplateRef, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, of, Subject, switchMap } from 'rxjs';
 import { APP_CONFIG } from 'src/app/app-config.module';
@@ -65,7 +66,9 @@ interface DatabaseStatement {
   totalSeconds: number;
   calls: number;
   averageMilliseconds: number | null;
+  queryPreview: string | null;
 }
+interface DatabaseStatementDetail { queryId: string; query: string; }
 interface DatabaseExperience {
   pressure: Signal<DatabasePressure>;
   efficiency: Signal<DatabaseEfficiency>;
@@ -108,7 +111,7 @@ const EMPTY_DATABASE_EXPERIENCE: DatabaseExperience = {
 @Component({
   selector: 'app-engineering-dashboard',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, MatButtonModule],
+  imports: [DecimalPipe, RouterLink, MatButtonModule, MatDialogModule],
   templateUrl: './engineering-dashboard.component.html',
   styleUrl: './engineering-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -117,7 +120,10 @@ export class EngineeringDashboardComponent {
   private readonly http = inject(HttpClient);
   private readonly config = inject(APP_CONFIG);
   private readonly destroyRef = inject(DestroyRef);
+  readonly dialog = inject(MatDialog);
   private readonly requests = new Subject<WindowHours>();
+
+  @ViewChild('statementDialog') statementDialog!: TemplateRef<unknown>;
 
   readonly windows: {value: WindowHours; label: string}[] = [
     {value: 1, label: '1 h'}, {value: 24, label: '24 h'}, {value: 168, label: '7 dias'}
@@ -129,6 +135,10 @@ export class EngineeringDashboardComponent {
   readonly cursor = signal(100);
   readonly activeTab = signal<DashboardTab>('api');
   readonly showInternalRoutes = signal(false);
+  readonly selectedStatement = signal<DatabaseStatement | null>(null);
+  readonly statementDetail = signal<DatabaseStatementDetail | null>(null);
+  readonly statementLoading = signal(false);
+  readonly statementUnavailable = signal(false);
   readonly tabs: {id: DashboardTab; label: string}[] = [
     {id: 'api', label: 'API'},
     {id: 'database', label: 'Banco de dados'},
@@ -290,5 +300,32 @@ export class EngineeringDashboardComponent {
       const y = 99 - Math.min(1, value / max) * 98;
       return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
     }).join(' ');
+  }
+
+  openStatement(statement: DatabaseStatement) {
+    this.selectedStatement.set(statement);
+    this.statementDetail.set(null);
+    this.statementUnavailable.set(false);
+    this.statementLoading.set(true);
+    this.dialog.open(this.statementDialog, {width: 'min(900px, calc(100vw - 32px))', maxWidth: '100vw', maxHeight: '86vh'});
+    this.http.get<DatabaseStatementDetail>(
+      `${this.config.apiEndpoint}/engineering/database/statements/${encodeURIComponent(statement.queryId)}`
+    ).pipe(catchError(() => {
+      this.statementUnavailable.set(true);
+      return of(null);
+    })).subscribe(detail => {
+      this.statementDetail.set(detail);
+      this.statementLoading.set(false);
+    });
+  }
+
+  sqlHtml(query: string) {
+    const escaped = query.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const formatted = escaped.replace(/\s+/g, ' ').trim()
+      .replace(/\b(FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|OFFSET|RETURNING|VALUES|SET|JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|UNION ALL|UNION)\b/gi, '\n$1')
+      .replace(/\b(AND|OR)\b/gi, '\n  $1');
+    return formatted
+      .replace(/\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|OFFSET|RETURNING|VALUES|SET|JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|UNION ALL|UNION|AND|OR|AS|ON)\b/gi, '<span class="sql-keyword">$1</span>')
+      .replace(/(\$\d+)/g, '<span class="sql-parameter">$1</span>');
   }
 }

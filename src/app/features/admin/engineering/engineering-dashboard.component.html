@@ -107,17 +107,19 @@
             <section class="api-charts" aria-label="Tendências da API">
               <article class="api-chart-card">
                 <div class="chart-heading"><div><h3>Tráfego de produto</h3><p>Requisições por segundo; Ping e JobExecutor não entram aqui.</p></div><span>{{ apiChartMax(trend, 'requests') * 60 | number:'1.0-0' }} rpm pico</span></div>
-                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência de requisições da API">
+                <div class="chart-with-y-axis"><div class="axis-y"><span>{{ apiChartMax(trend, 'requests') * 60 | number:'1.0-0' }}</span><span>{{ apiChartMax(trend, 'requests') * 30 | number:'1.0-0' }}</span><span>0 rpm</span></div><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência de requisições da API">
                   <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
                   <path [attr.d]="apiChartPath(trend, 'requests')" class="trend traffic" />
-                </svg>
+                </svg></div>
+                <div class="axis-x"><span>{{ formatTime(trend[0].at) }}</span><span>{{ formatTime(trend[trend.length - 1].at) }}</span></div>
               </article>
               <article class="api-chart-card">
                 <div class="chart-heading"><div><h3>p95 de resposta</h3><p>Tempo que 95% das rotas de produto não ultrapassam.</p></div><span>{{ apiChartMax(trend, 'latency') | number:'1.0-0' }} ms teto</span></div>
-                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência da latência p95 da API">
+                <div class="chart-with-y-axis"><div class="axis-y"><span>{{ apiChartMax(trend, 'latency') | number:'1.0-0' }} ms</span><span>{{ apiChartMax(trend, 'latency') / 2 | number:'1.0-0' }}</span><span>0</span></div><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Tendência da latência p95 da API">
                   <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
                   <path [attr.d]="apiChartPath(trend, 'latency')" class="trend latency" />
-                </svg>
+                </svg></div>
+                <div class="axis-x"><span>{{ formatTime(trend[0].at) }}</span><span>{{ formatTime(trend[trend.length - 1].at) }}</span></div>
               </article>
             </section>
           }
@@ -133,13 +135,14 @@
                 <span class="http-client"><i></i>4xx <b>{{ lastStatus.clientErrorsPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
                 <span class="http-server"><i></i>5xx <b>{{ lastStatus.serverErrorsPerSecond * 60 | number:'1.0-1' }} rpm</b></span>
               </div>
-              <svg class="status-history-chart" viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de códigos de status HTTP">
+              <div class="status-chart-with-y-axis"><div class="axis-y"><span>{{ statusHistoryMax(statuses) * 60 | number:'1.0-0' }}</span><span>{{ statusHistoryMax(statuses) * 30 | number:'1.0-0' }}</span><span>0 rpm</span></div><svg class="status-history-chart" viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de códigos de status HTTP">
                 <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
                 <path [attr.d]="statusHistoryPath(statuses, 'success')" class="status-line http-success" />
                 <path [attr.d]="statusHistoryPath(statuses, 'redirect')" class="status-line http-redirect" />
                 <path [attr.d]="statusHistoryPath(statuses, 'clientError')" class="status-line http-client" />
                 <path [attr.d]="statusHistoryPath(statuses, 'serverError')" class="status-line http-server" />
-              </svg>
+              </svg></div>
+              <div class="axis-x status-axis-x"><span>{{ formatTime(statuses[0].at) }}</span><span>{{ formatTime(statuses[statuses.length - 1].at) }}</span></div>
             } @else { <p class="runtime-empty">{{ stateLabel(experience.httpStatusHistory.state) }} — sem série de status HTTP confirmada.</p> }
           </details>
 
@@ -253,29 +256,31 @@
             <section class="api-charts" aria-label="Tendências do banco de dados">
               <article class="api-chart-card">
                 <div class="chart-heading"><div><h3>Conexões abertas</h3><p>Somente o banco do Sharebook, sem misturar os demais bancos do servidor.</p></div><span>{{ databaseChartMax(trend, 'connections') | number:'1.0-0' }} teto</span></div>
-                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de conexões do banco">
+                <div class="chart-with-y-axis"><div class="axis-y"><span>{{ databaseChartMax(trend, 'connections') | number:'1.0-0' }}</span><span>{{ databaseChartMax(trend, 'connections') / 2 | number:'1.0-0' }}</span><span>0</span></div><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico de conexões do banco">
                   <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
                   <path [attr.d]="databaseChartPath(trend, 'connections')" class="trend database-connections" />
-                </svg>
+                </svg></div>
+                <div class="axis-x"><span>{{ formatTime(trend[0].at) }}</span><span>{{ formatTime(trend[trend.length - 1].at) }}</span></div>
               </article>
               <article class="api-chart-card">
                 <div class="chart-heading"><div><h3>Tamanho do banco</h3><p>Ajuda a perceber crescimento e a planejar capacidade, sem confundir isso com memória da VPS.</p></div><span>{{ databaseChartMax(trend, 'size') / 1048576 | number:'1.0-0' }} MiB teto</span></div>
-                <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico do tamanho do banco">
+                <div class="chart-with-y-axis"><div class="axis-y"><span>{{ databaseChartMax(trend, 'size') / 1048576 | number:'1.0-0' }} MiB</span><span>{{ databaseChartMax(trend, 'size') / 2097152 | number:'1.0-0' }}</span><span>0</span></div><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Histórico do tamanho do banco">
                   <path d="M0 1H600 M0 50H600 M0 99H600" class="grid" />
                   <path [attr.d]="databaseChartPath(trend, 'size')" class="trend database-size" />
-                </svg>
+                </svg></div>
+                <div class="axis-x"><span>{{ formatTime(trend[0].at) }}</span><span>{{ formatTime(trend[trend.length - 1].at) }}</span></div>
               </article>
             </section>
           }
 
           <section class="routes-card statements-card">
-            <div class="section-heading"><div><span class="card-kicker">Eficiência</span><h2>Consultas que mais custaram</h2><p>Ordenadas pelo tempo total na janela. O identificador substitui o SQL para preservar dados da aplicação.</p></div></div>
+            <div class="section-heading"><div><span class="card-kicker">Eficiência</span><h2>Consultas que mais custaram</h2><p>Ordenadas pelo tempo total na janela. Abra uma consulta para ver a SQL normalizada completa; ela nunca é enviada ao Grafana.</p></div></div>
             @if (database.statements.data; as statements) {
               <div class="routes-table statements-table" role="table" aria-label="Consultas mais custosas">
-                <div class="route-row route-header statement-row" role="row"><span>Query ID</span><span>Tempo total</span><span>Chamadas</span><span>Média</span></div>
+                <div class="route-row route-header statement-row" role="row"><span>Início da consulta</span><span>Tempo total</span><span>Chamadas</span><span>Média</span></div>
                 @for (statement of statements; track statement.queryId) {
                   <div class="route-row statement-row" role="row">
-                    <span class="route-name">{{ statement.queryId }}</span>
+                    <button type="button" class="statement-preview" (click)="openStatement(statement)" [attr.aria-label]="'Abrir consulta ' + statement.queryId">{{ statement.queryPreview || 'Consulta ' + statement.queryId }}</button>
                     <span>{{ statement.totalSeconds | number:'1.0-2' }} s</span>
                     <span>{{ statement.calls | number:'1.0-0' }}</span>
                     <span>{{ statement.averageMilliseconds === null ? '—' : (statement.averageMilliseconds | number:'1.0-1') + ' ms' }}</span>
@@ -312,7 +317,8 @@
                 <section class="series-card"><div class="series-heading"><h3>{{ series.name }}</h3><span class="series-unit">{{ series.memory ? 'GiB livres' : '% de uso' }}</span></div>
                   @if (series.value.data; as points) {
                     @if (series.value.state === 'stale') { <p class="stale">Dados atrasados</p> }
-                    <div class="plot"><span class="ceiling">{{ chartMax(points, series.memory) }}{{ series.memory ? ' GiB' : '%' }}</span><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" [attr.aria-label]="'Histórico de ' + series.name"><path d="M0 1H600 M0 50H600 M0 99H600" class="grid" /><path [attr.d]="chartPath(points, data, chartMax(points, series.memory))" class="trend" [class.memory]="series.memory" /><line [attr.x1]="cursor() * 5.98 + 1" [attr.x2]="cursor() * 5.98 + 1" y1="0" y2="100" class="cursor" /></svg></div>
+                    <div class="plot"><div class="axis-y"><span>{{ chartMax(points, series.memory) }}{{ series.memory ? ' GiB' : '%' }}</span><span>{{ chartMax(points, series.memory) / 2 | number:'1.0-1' }}</span><span>0</span></div><svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" [attr.aria-label]="'Histórico de ' + series.name"><path d="M0 1H600 M0 50H600 M0 99H600" class="grid" /><path [attr.d]="chartPath(points, data, chartMax(points, series.memory))" class="trend" [class.memory]="series.memory" /><line [attr.x1]="cursor() * 5.98 + 1" [attr.x2]="cursor() * 5.98 + 1" y1="0" y2="100" class="cursor" /></svg></div>
+                    <div class="axis-x infrastructure-axis-x"><span>{{ formatTime(points[0].at) }}</span><span>{{ formatTime(points[points.length - 1].at) }}</span></div>
                     @if (selectedValue(points, data) !== null) { <p class="selected-reading">No horário: <b>{{ selectedValue(points, data) | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</b></p> } @else { <p>Sem amostra perto do horário.</p> }
                     <small class="series-footer">Último ponto: {{ formatTime(points[points.length - 1].at) }} · {{ points[points.length - 1].value | number:'1.0-1' }}{{ series.memory ? ' GiB' : '%' }}</small>
                   } @else { <div class="series-empty"><span class="empty-icon" aria-hidden="true"></span><p class="empty">{{ stateLabel(series.value.state) }}</p><small>Aguardando uma fonte legível pela API.</small></div> }
@@ -330,5 +336,14 @@
         </section>
       }
     }
+
+    <ng-template #statementDialog>
+      <section class="statement-dialog" aria-label="Consulta SQL">
+        <header><div><span class="card-kicker">Consulta normalizada</span><h2>O que esta consulta faz</h2><p>Texto lido diretamente do Postgres, só para administração. Não passou pelo Grafana.</p></div><button mat-button mat-dialog-close>Fechar</button></header>
+        @if (statementLoading()) { <p class="statement-loading">Abrindo a consulta…</p> }
+        @if (statementUnavailable()) { <p class="statement-unavailable">A consulta não está mais disponível nas estatísticas do Postgres.</p> }
+        @if (statementDetail(); as detail) { <pre class="sql-code" [innerHTML]="sqlHtml(detail.query)"></pre> }
+      </section>
+    </ng-template>
   </div>
 </div>
