@@ -4,14 +4,14 @@
       <ol class="breadcrumb">
         <li><a routerLink="/panel">Painel</a></li>
         <li><a routerLink="/admin/analises">Análises</a></li>
-        <li aria-current="page">Engenharia</li>
+        <li aria-current="page">Saúde da plataforma</li>
       </ol>
     </nav>
 
     <header class="header">
       <div class="heading-copy">
         <span class="eyebrow">Observabilidade</span>
-        <h1>Saúde do Sharebook</h1>
+        <h1>Saúde da plataforma</h1>
         <p>Uma leitura por vez, do que a pessoa percebe até o diagnóstico técnico.</p>
       </div>
       <div class="controls" role="group" aria-label="Período">
@@ -29,7 +29,7 @@
     @if (unavailable()) { <p role="alert" class="notice unavailable-notice">Não foi possível abrir o painel. Isso não confirma uma falha em todas as fontes.</p> }
 
     @if (snapshot(); as data) {
-      <nav class="dashboard-tabs" role="tablist" aria-label="Áreas de engenharia">
+      <nav class="dashboard-tabs" role="tablist" aria-label="Áreas da plataforma">
         @for (tab of tabs; track tab.id) {
           <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">{{ tab.label }}</button>

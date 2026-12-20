@@ -5,7 +5,7 @@ import { Routes } from '@angular/router';
  *
  *   /admin/analises               → hub com os painéis
  *   /admin/analises/visao-geral   → audiência, busca, SEO e catálogo
- *   /admin/analises/engenharia   → saúde da API, banco, dependências e VPS
+ *   /admin/analises/engenharia   → saúde da plataforma: API, banco, dependências e VPS
  *   /admin/analises/downloads     → volume, limites e comportamento de downloads
  *   /admin/analises/onboarding    → jornadas de e-mail de boas-vindas
  *   /admin/analises/onboarding-legado → rollout da base anterior ao onboarding
