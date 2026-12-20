@@ -24,3 +24,10 @@
   width: 50%;
   margin-top: 20px;
 }
+
+.platform-health-icon {
+  background: rgba(41, 171, 226, 0.42);
+  border: 2px solid #29abe2;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
