@@ -348,10 +348,21 @@
         </section>
       }
 
-      @if (activeTab() === 'continuity') {
-        <section class="tab-panel lower" role="tabpanel" aria-label="Continuidade">
-          <article class="dependencies-card"><div class="section-heading"><div><span class="card-kicker">Ecossistema</span><h2>Dependências por impacto</h2></div><p>O que pode afetar a experiência de leitura.</p></div><ul class="dependency">@for (dependency of data.dependencies; track dependency.name) { <li><b>{{ dependency.name }}</b><span>{{ dependency.impact }}</span><span class="badge" [attr.data-state]="dependency.state" [title]="dependency.source + ' · consulta às ' + formatTime(dependency.checkedAt, false)">{{ stateLabel(dependency.state) }}</span></li> }</ul></article>
-          <article class="continuity-card"><div class="section-heading"><div><span class="card-kicker">Resiliência</span><h2>Continuidade</h2></div></div><dl><dt>Último backup enviado</dt><dd>{{ data.lastBackup.data ? epochTime(data.lastBackup.data.value) : stateLabel(data.lastBackup.state) }}</dd><dt>Última restauração testada</dt><dd>{{ data.lastRestore.data ? epochTime(data.lastRestore.data.value) : stateLabel(data.lastRestore.state) }}</dd></dl><small class="continuity-note">Backup enviado não prova restauração.</small></article>
+      @if (activeTab() === 'dependencies') {
+        <section class="tab-panel dependencies-tab" role="tabpanel" aria-label="Dependências">
+          <header class="api-intro dependencies-intro"><div><span class="card-kicker">Operação externa</span><h2>O que o Sharebook realmente consegue usar agora?</h2><p>Checks read-only da API ficam no Postgres; nenhum deles depende do Alloy ou do Prometheus.</p></div></header>
+          <section class="dependency-grid" aria-label="Estado das dependências">
+            @for (dependency of data.dependencies; track dependency.name) {
+              <article class="dependency-card" [attr.data-state]="dependency.state">
+                <div class="card-heading"><div><span class="card-kicker">{{ dependency.impact }}</span><h2>{{ dependency.name }}</h2></div><span class="badge" [attr.data-state]="dependency.state"><span class="status-dot"></span>{{ dependency.state === 'noData' ? 'Sem evidência' : stateLabel(dependency.state) }}</span></div>
+                <p class="dependency-note">{{ dependency.note || dependency.impact }}</p>
+                @if (dependencyFacts(dependency).length) { <ul class="dependency-facts">@for (fact of dependencyFacts(dependency); track fact) { <li>{{ fact }}</li> }</ul> }
+                <div class="dependency-evidence"><span>Evidência: {{ dependency.checkedAt ? formatTime(dependency.checkedAt) : 'Sem evidência' }}</span>@if (dependencyLatency(dependency.latencyMilliseconds); as latency) { <span>{{ latency }}</span> }</div>
+                <small>{{ dependency.source }}</small>
+              </article>
+            }
+          </section>
+          <section class="continuity-card"><div class="section-heading"><div><span class="card-kicker">Continuidade operacional</span><h2>Backup e restauração</h2><p>Fatos confirmados pela operação, não uma inferência de saúde.</p></div></div><div class="continuity-evidence"><div><small>Último backup confirmado</small><b>{{ data.lastBackup.data ? epochTime(data.lastBackup.data.value) : stateLabel(data.lastBackup.state) }}</b><span>{{ data.lastBackup.source }}</span></div><div><small>Última restauração testada</small><b>{{ data.lastRestore.data ? epochTime(data.lastRestore.data.value) : stateLabel(data.lastRestore.state) }}</b><span>{{ data.lastRestore.source }}</span></div></div><small class="continuity-note">Backup enviado não prova restauração. Sem evidência é preferível a uma data inventada.</small></section>
         </section>
       }
     }

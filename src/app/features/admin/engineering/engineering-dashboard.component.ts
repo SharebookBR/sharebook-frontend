@@ -8,9 +8,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, of, Subject, switchMap } from 'rxjs';
 import { APP_CONFIG } from 'src/app/app-config.module';
 
-type State = 'ok' | 'warning' | 'unhealthy' | 'noData' | 'unavailable' | 'stale';
+type State = 'ok' | 'warning' | 'unhealthy' | 'noData' | 'unavailable' | 'stale' | 'disabled';
 type WindowHours = 1 | 24 | 168;
-type DashboardTab = 'api' | 'database' | 'infrastructure' | 'continuity';
+type DashboardTab = 'api' | 'database' | 'infrastructure' | 'dependencies';
 interface Signal<T> { state: State; source: string; checkedAt: string; data: T | null; }
 interface Point { at: string; value: number; }
 interface ApiLatency { p50Milliseconds: number | null; p95Milliseconds: number | null; p99Milliseconds: number | null; }
@@ -110,6 +110,18 @@ interface InfrastructureExperience {
   trend: Signal<InfrastructureTrendPoint[]>;
   containers: Signal<ContainerUsage[]>;
 }
+interface Dependency {
+  name: string;
+  impact: string;
+  state: State;
+  source: string;
+  checkedAt: string;
+  latencyMilliseconds?: number | null;
+  checksInWindow?: number;
+  failedChecksInWindow?: number;
+  measures?: Record<string, number>;
+  note?: string | null;
+}
 interface Snapshot {
   from: string;
   to: string;
@@ -118,7 +130,7 @@ interface Snapshot {
   database: Signal<{durationMs: number}>;
   cpu: Signal<Point[]>;
   memory: Signal<Point[]>;
-  dependencies: {name: string; impact: string; state: State; source: string; checkedAt: string}[];
+  dependencies: Dependency[];
   lastBackup: Signal<{value: number}>;
   lastRestore: Signal<{value: number}>;
   apiExperience?: ApiExperience;
@@ -184,7 +196,7 @@ export class EngineeringDashboardComponent {
     {id: 'api', label: 'API'},
     {id: 'database', label: 'Banco de dados'},
     {id: 'infrastructure', label: 'Infraestrutura'},
-    {id: 'continuity', label: 'Continuidade'}
+    {id: 'dependencies', label: 'Dependências'}
   ];
 
   constructor() {
@@ -212,7 +224,7 @@ export class EngineeringDashboardComponent {
   }
 
   stateLabel(state: State, healthy = 'Operacional') {
-    return {ok: healthy, warning: 'Degradado', unhealthy: 'Falha',
+    return {ok: healthy, warning: 'Degradado', unhealthy: 'Falha', disabled: 'Não usado',
       noData: 'Sem dados', unavailable: 'Consulta indisponível', stale: 'Dados atrasados'}[state];
   }
 
@@ -222,6 +234,30 @@ export class EngineeringDashboardComponent {
 
   epochTime(value: number | undefined) {
     return value && value <= Date.now() / 1000 ? DATE_TIME.format(new Date(value * 1000)) : 'Sem dados';
+  }
+
+  dependencyFacts(dependency: Dependency) {
+    const measures = dependency.measures ?? {};
+    if (dependency.name.includes('Filas')) {
+      return [
+        `${measures.queues ?? 0} fila${measures.queues === 1 ? '' : 's'} configurada${measures.queues === 1 ? '' : 's'}`,
+        `${measures.visible ?? 0} aguardando`,
+        `${measures.inFlight ?? 0} em processamento`,
+        `${measures.delayed ?? 0} atrasada${measures.delayed === 1 ? '' : 's'}`
+      ];
+    }
+    if (dependency.checksInWindow) {
+      return [
+        `${dependency.checksInWindow} coleta${dependency.checksInWindow === 1 ? '' : 's'} na janela`,
+        dependency.failedChecksInWindow ? `${dependency.failedChecksInWindow} com falha` : 'Nenhuma falha na janela'
+      ];
+    }
+    return [];
+  }
+
+  dependencyLatency(value: number | null | undefined) {
+    if (value === null || value === undefined) return null;
+    return value < 1000 ? `${Math.round(value)} ms` : `${(value / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1})} s`;
   }
 
   percentage(errors: number, total: number) {

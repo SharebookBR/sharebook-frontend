@@ -74,6 +74,23 @@ describe('EngineeringDashboardComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('coolify');
   });
 
+  it('shows dependency evidence without pretending disabled queues are healthy', () => {
+    const fixture = TestBed.createComponent(EngineeringDashboardComponent);
+    const dependencies = [
+      {name: 'S3 / PDFs', impact: 'Entrega dos ebooks', state: 'ok', source: 'AWS S3', checkedAt: time,
+        latencyMilliseconds: 42, checksInWindow: 4, failedChecksInWindow: 0, measures: {}, note: 'Leitura read-only.'},
+      {name: 'Filas SQS', impact: 'Envio assíncrono de e-mail', state: 'disabled', source: 'AWS SQS', checkedAt: time,
+        checksInWindow: 4, failedChecksInWindow: 0, measures: {}, note: 'Filas SQS estão desativadas nesta produção.'}
+    ];
+    http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, dependencies});
+    fixture.componentInstance.activeTab.set('dependencies');
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('42 ms');
+    expect(page.textContent).toContain('Não usado');
+    expect(page.textContent).toContain('Backup enviado não prova restauração');
+  });
+
   it('shows product routes first and reveals internal routes only on demand', () => {
     const fixture = TestBed.createComponent(EngineeringDashboardComponent);
     const apiExperience = {
