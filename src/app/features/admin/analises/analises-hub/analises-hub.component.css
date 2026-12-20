@@ -25,9 +25,21 @@
   margin-top: 20px;
 }
 
-.platform-health-icon {
+.platform-health-badge {
+  display: block;
   background: rgba(41, 171, 226, 0.42);
   border: 2px solid #29abe2;
   border-radius: 50%;
   box-sizing: border-box;
+  margin-right: auto;
+  margin-left: auto;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+
+.platform-health-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translate(4%, 13%);
 }
