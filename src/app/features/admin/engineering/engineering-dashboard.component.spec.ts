@@ -52,13 +52,26 @@ describe('EngineeringDashboardComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('100 requisições');
   });
 
-  it('labels a stale sample separately', () => {
+  it('shows host capacity and every observed container from Prometheus', () => {
     const fixture = TestBed.createComponent(EngineeringDashboardComponent);
-    http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, cpu: {...noData,
-      state:'stale', data:[{at: time, value: 12}]}});
+    const infrastructureExperience = {
+      capacity: {...noData, state: 'ok', data: {cpuPercent: 24, memoryTotalBytes: 8589934592,
+        memoryAvailableBytes: 4294967296, swapTotalBytes: 2147483648, swapFreeBytes: 2147483648,
+        diskTotalBytes: 107374182400, diskAvailableBytes: 64424509440, ioWaitPercent: .2,
+        load1: .4, load5: .3, load15: .2}},
+      trend: {...noData, state: 'ok', data: [{at: time, cpuPercent: 24, memoryUsedBytes: 4294967296,
+        diskUsedBytes: 42949672960, networkReceiveBytesPerSecond: 2000, networkTransmitBytesPerSecond: 1000}]},
+      containers: {...noData, state: 'ok', data: [{name: 'sharebook-api', cpuPercent: 2.5,
+        memoryBytes: 340000000, networkReceiveBytesPerSecond: 100, networkTransmitBytesPerSecond: 200,
+        ioBytesPerSecond: 0, startedAt: time}, {name: 'coolify', cpuPercent: .5, memoryBytes: 120000000,
+        networkReceiveBytesPerSecond: 0, networkTransmitBytesPerSecond: 0, ioBytesPerSecond: 0, startedAt: time}]}
+    };
+    http.expectOne(origin + '/engineering/overview?hours=24').flush({...snapshot, infrastructureExperience});
     fixture.componentInstance.activeTab.set('infrastructure');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Dados atrasados');
+    expect(fixture.nativeElement.textContent).toContain('Com folga');
+    expect(fixture.nativeElement.textContent).toContain('sharebook-api');
+    expect(fixture.nativeElement.textContent).toContain('coolify');
   });
 
   it('shows product routes first and reveals internal routes only on demand', () => {

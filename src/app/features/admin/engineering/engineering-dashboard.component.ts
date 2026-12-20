@@ -75,6 +75,41 @@ interface DatabaseExperience {
   trend: Signal<DatabaseTrendPoint[]>;
   statements: Signal<DatabaseStatement[]>;
 }
+interface InfrastructureCapacity {
+  cpuPercent: number | null;
+  memoryTotalBytes: number | null;
+  memoryAvailableBytes: number | null;
+  swapTotalBytes: number | null;
+  swapFreeBytes: number | null;
+  diskTotalBytes: number | null;
+  diskAvailableBytes: number | null;
+  ioWaitPercent: number | null;
+  load1: number | null;
+  load5: number | null;
+  load15: number | null;
+}
+interface InfrastructureTrendPoint {
+  at: string;
+  cpuPercent: number | null;
+  memoryUsedBytes: number | null;
+  diskUsedBytes: number | null;
+  networkReceiveBytesPerSecond: number | null;
+  networkTransmitBytesPerSecond: number | null;
+}
+interface ContainerUsage {
+  name: string;
+  cpuPercent: number | null;
+  memoryBytes: number | null;
+  networkReceiveBytesPerSecond: number | null;
+  networkTransmitBytesPerSecond: number | null;
+  ioBytesPerSecond: number | null;
+  startedAt: string | null;
+}
+interface InfrastructureExperience {
+  capacity: Signal<InfrastructureCapacity>;
+  trend: Signal<InfrastructureTrendPoint[]>;
+  containers: Signal<ContainerUsage[]>;
+}
 interface Snapshot {
   from: string;
   to: string;
@@ -88,6 +123,7 @@ interface Snapshot {
   lastRestore: Signal<{value: number}>;
   apiExperience?: ApiExperience;
   databaseExperience?: DatabaseExperience;
+  infrastructureExperience?: InfrastructureExperience;
 }
 
 const TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
@@ -106,6 +142,11 @@ const EMPTY_DATABASE_EXPERIENCE: DatabaseExperience = {
   efficiency: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   trend: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
   statements: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
+};
+const EMPTY_INFRASTRUCTURE_EXPERIENCE: InfrastructureExperience = {
+  capacity: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  trend: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null},
+  containers: {state: 'noData', source: 'Grafana Prometheus', checkedAt: '', data: null}
 };
 
 @Component({
@@ -226,6 +267,10 @@ export class EngineeringDashboardComponent {
     return {...EMPTY_DATABASE_EXPERIENCE, ...(data.databaseExperience ?? {})};
   }
 
+  infrastructureExperience(data: Snapshot): InfrastructureExperience {
+    return {...EMPTY_INFRASTRUCTURE_EXPERIENCE, ...(data.infrastructureExperience ?? {})};
+  }
+
   apiStatus(data: Snapshot) {
     const traffic = data.api.data;
     if (traffic && traffic.serverErrors > 0) return {state: 'warning' as State, label: 'Atenção'};
@@ -298,6 +343,69 @@ export class EngineeringDashboardComponent {
       const value = metric === 'connections' ? point.connections ?? 0 : point.sizeBytes ?? 0;
       const x = points.length === 1 ? 300 : index / (points.length - 1) * 598 + 1;
       const y = 99 - Math.min(1, value / max) * 98;
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+  }
+
+  infrastructureStatus(data: Snapshot) {
+    const capacity = this.infrastructureExperience(data).capacity.data;
+    if (!capacity) {
+      const state = this.infrastructureExperience(data).capacity.state;
+      return {state, label: this.stateLabel(state, 'Monitorada')};
+    }
+    const memory = this.usedPercent(capacity.memoryTotalBytes, capacity.memoryAvailableBytes);
+    const disk = this.usedPercent(capacity.diskTotalBytes, capacity.diskAvailableBytes);
+    const swap = this.usedPercent(capacity.swapTotalBytes, capacity.swapFreeBytes);
+    const saturated = (capacity.cpuPercent ?? 0) >= 92 || (memory ?? 0) >= 92 || (disk ?? 0) >= 90
+      || (capacity.ioWaitPercent ?? 0) >= 25 || (swap ?? 0) >= 50;
+    const attention = (capacity.cpuPercent ?? 0) >= 80 || (memory ?? 0) >= 80 || (disk ?? 0) >= 80
+      || (capacity.ioWaitPercent ?? 0) >= 10 || (swap ?? 0) >= 20;
+    return saturated ? {state: 'unhealthy' as State, label: 'Saturação'}
+      : attention ? {state: 'warning' as State, label: 'Atenção'}
+      : {state: 'ok' as State, label: 'Com folga'};
+  }
+
+  usedPercent(total: number | null, free: number | null) {
+    return total && free !== null ? Math.max(0, Math.min(100, 100 * (total - free) / total)) : null;
+  }
+
+  usedBytes(total: number | null, free: number | null) {
+    return total !== null && free !== null ? Math.max(0, total - free) : null;
+  }
+
+  bytes(value: number | null | undefined, perSecond = false) {
+    if (value === null || value === undefined) return '—';
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+    let unit = 0, scaled = value;
+    while (Math.abs(scaled) >= 1024 && unit < units.length - 1) { scaled /= 1024; unit++; }
+    return `${scaled.toLocaleString('pt-BR', {maximumFractionDigits: unit < 2 ? 0 : 1})} ${units[unit]}${perSecond ? '/s' : ''}`;
+  }
+
+  age(value: string | null) {
+    if (!value) return '—';
+    const seconds = Math.max(0, (Date.now() - Date.parse(value)) / 1000);
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;
+    return `${Math.floor(seconds / 86400)} d`;
+  }
+
+  infrastructureChartMax(points: InfrastructureTrendPoint[], metric: 'cpu' | 'memory' | 'disk' | 'network') {
+    const values = points.flatMap(point => metric === 'cpu' ? [point.cpuPercent ?? 0]
+      : metric === 'memory' ? [point.memoryUsedBytes ?? 0]
+      : metric === 'disk' ? [point.diskUsedBytes ?? 0]
+      : [point.networkReceiveBytesPerSecond ?? 0, point.networkTransmitBytesPerSecond ?? 0]);
+    return Math.max(metric === 'cpu' ? 10 : 1, ...values) * 1.12;
+  }
+
+  infrastructureChartPath(points: InfrastructureTrendPoint[], metric: 'cpu' | 'memory' | 'disk' | 'receive' | 'transmit') {
+    if (points.length === 0) return '';
+    const max = this.infrastructureChartMax(points, metric === 'receive' || metric === 'transmit' ? 'network' : metric);
+    const value = (point: InfrastructureTrendPoint) => metric === 'cpu' ? point.cpuPercent ?? 0
+      : metric === 'memory' ? point.memoryUsedBytes ?? 0 : metric === 'disk' ? point.diskUsedBytes ?? 0
+      : metric === 'receive' ? point.networkReceiveBytesPerSecond ?? 0 : point.networkTransmitBytesPerSecond ?? 0;
+    return points.map((point, index) => {
+      const x = points.length === 1 ? 300 : index / (points.length - 1) * 598 + 1;
+      const y = 99 - Math.min(1, value(point) / max) * 98;
       return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
     }).join(' ');
   }
