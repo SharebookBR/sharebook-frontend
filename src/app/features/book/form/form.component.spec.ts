@@ -361,7 +361,8 @@ describe('FormComponent Editing book', () => {
 
   it('should keep a newly selected cover in the ebook update', () => {
     component.selectedBookType = 'Eletronic';
-    component.formGroup.patchValue({ imageBytes: 'YWJj', imageName: 'nova-capa.jpg' });
+    component.formGroup.controls['imageBytes'].setValue('YWJj');
+    component.formGroup.controls['imageName'].setValue('nova-capa.jpg', { emitModelToViewChange: false });
 
     const payload = component.prepareBookPayload();
 
