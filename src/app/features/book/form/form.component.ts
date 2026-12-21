@@ -494,6 +494,12 @@ export class FormComponent implements OnInit, OnDestroy {
     delete formValue.agreeToTerms;
     delete formValue.agreeToAntiPiracy;
 
+    // Existing covers are kept by the API. Empty base64 is not a replacement image.
+    if (this.itsEditMode && !formValue.imageBytes) {
+      delete formValue.imageBytes;
+      delete formValue.imageName;
+    }
+
     if (!this.requiresCaptchaForCreation) {
       delete formValue.recaptchaReactive;
     }

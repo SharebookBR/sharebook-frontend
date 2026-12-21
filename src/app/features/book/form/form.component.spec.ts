@@ -348,6 +348,28 @@ describe('FormComponent Editing book', () => {
     expect(component.prepareBookPayload().maxRequestsOverride).toBeUndefined();
   });
 
+  it('should send the revised PDF without cover fields when no new cover was selected', () => {
+    component.selectedBookType = 'Eletronic';
+    component.formGroup.patchValue({ pdfBytes: 'JVBERi0=', imageBytes: '', imageName: null });
+
+    const payload = component.prepareBookPayload();
+
+    expect(payload.pdfBytes).toBe('JVBERi0=');
+    expect(Object.hasOwn(payload, 'imageBytes')).toBeFalse();
+    expect(Object.hasOwn(payload, 'imageName')).toBeFalse();
+  });
+
+  it('should keep a newly selected cover in the ebook update', () => {
+    component.selectedBookType = 'Eletronic';
+    component.formGroup.controls['imageBytes'].setValue('YWJj');
+    component.formGroup.controls['imageName'].setValue('nova-capa.jpg', { emitModelToViewChange: false });
+
+    const payload = component.prepareBookPayload();
+
+    expect(payload.imageBytes).toBe('YWJj');
+    expect(payload.imageName).toBe('nova-capa.jpg');
+  });
+
   it('should not send the custom limit when editing an ebook', () => {
     component.formGroup.controls['maxRequestsOverride'].setValue(18);
     component.userProfile.profile = 'Administrator';
