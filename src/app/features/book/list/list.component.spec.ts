@@ -1,4 +1,6 @@
+import { of } from 'rxjs';
 import { ListComponent } from './list.component';
+import { ChangeBookStatusDialogComponent } from '../change-book-status-dialog/change-book-status-dialog.component';
 import { BookDonationStatus } from 'src/app/features/book/BookDonationStatus';
 
 describe('ListComponent request limit', () => {
@@ -211,7 +213,7 @@ describe('ListComponent request limit', () => {
     expect(card.footerDetails?.map((detail) => detail.label)).toEqual(['Notificações']);
   });
 
-  it('shows change status only while the book is awaiting shipment', () => {
+  it('keeps the existing transition for a book awaiting shipment', () => {
     const waitingSendBook = {
       title: 'Livro aguardando envio',
       type: 'Printed',
@@ -222,6 +224,43 @@ describe('ListComponent request limit', () => {
       .toContain(jasmine.objectContaining({ id: 'changeStatus', label: 'Mudar status' }));
     expect(component.canChangeStatus(waitingSendBook)).toBeTrue();
     expect(component.canChangeStatus({ ...waitingSendBook, status: BookDonationStatus.SENT })).toBeFalse();
+
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(false) });
+    component.dialog.open = open;
+    component.onCustom('changeStatus', waitingSendBook);
+    expect(open).toHaveBeenCalledWith(ChangeBookStatusDialogComponent, jasmine.objectContaining({
+      data: jasmine.objectContaining({
+        currentStatus: BookDonationStatus.WAITING_SEND,
+        allowedNewStatuses: [BookDonationStatus.WAITING_DECISION],
+      }),
+    }));
+  });
+
+  it('offers Available only for a canceled ebook', () => {
+    const ebook = {
+      id: 'ebook-id',
+      title: 'Livro digital cancelado',
+      type: 'Eletronic',
+      status: BookDonationStatus.CANCELED,
+    } as any;
+    const printBook = { ...ebook, type: 'Printed' };
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(false) });
+    component.dialog.open = open;
+
+    expect(component.getCard(ebook).actions)
+      .toContain(jasmine.objectContaining({ id: 'changeStatus', label: 'Mudar status' }));
+    expect(component.getCard(printBook).actions?.some((action) => action.id === 'changeStatus')).toBeFalse();
+    expect(component.canChangeStatus({ ...ebook, status: BookDonationStatus.AVAILABLE })).toBeFalse();
+    component.onCustom('changeStatus', printBook);
+    expect(open).not.toHaveBeenCalled();
+    component.onCustom('changeStatus', ebook);
+    expect(open).toHaveBeenCalledWith(ChangeBookStatusDialogComponent, jasmine.objectContaining({
+      data: jasmine.objectContaining({
+        bookId: 'ebook-id',
+        currentStatus: BookDonationStatus.CANCELED,
+        allowedNewStatuses: [BookDonationStatus.AVAILABLE],
+      }),
+    }));
   });
 
   it('keeps the timeline for a released book and bolds only dates already reached', () => {
