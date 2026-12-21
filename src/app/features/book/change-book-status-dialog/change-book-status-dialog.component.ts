@@ -44,6 +44,11 @@ export class ChangeBookStatusDialogComponent implements OnDestroy {
     });
   }
 
+  get isEbookReactivation(): boolean {
+    return this.data.currentStatus === BookDonationStatus.CANCELED &&
+      this.data.allowedNewStatuses.includes(BookDonationStatus.AVAILABLE);
+  }
+
   changeStatus() {
     if (this.isLoading || this.form.invalid) return;
 

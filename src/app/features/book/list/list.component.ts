@@ -201,6 +201,9 @@ export class ListComponent implements OnInit, OnDestroy {
         break;
       }
       case 'changeStatus': {
+        const allowedNewStatuses = this.getAllowedNewStatuses(param);
+        if (allowedNewStatuses.length === 0) return;
+
         const modalRef = this.dialog.open(ChangeBookStatusDialogComponent, {
           width: 'min(92vw, 560px)',
           maxWidth: '92vw',
@@ -211,7 +214,7 @@ export class ListComponent implements OnInit, OnDestroy {
             bookId: param.id,
             bookTitle: param.title,
             currentStatus: param.status,
-            allowedNewStatuses: [BookDonationStatus.WAITING_DECISION]
+            allowedNewStatuses
           }
         });
 
@@ -681,7 +684,17 @@ export class ListComponent implements OnInit, OnDestroy {
   }
 
   public canChangeStatus(book: BookVMItem): boolean {
-    return book.status === BookDonationStatus.WAITING_SEND;
+    return this.getAllowedNewStatuses(book).length > 0;
+  }
+
+  private getAllowedNewStatuses(book: BookVMItem): BookDonationStatus[] {
+    if (book.status === BookDonationStatus.WAITING_SEND) {
+      return [BookDonationStatus.WAITING_DECISION];
+    }
+    if (book.status === BookDonationStatus.CANCELED && this.isEbook(book)) {
+      return [BookDonationStatus.AVAILABLE];
+    }
+    return [];
   }
 
   public canRejectDonation(book: BookVMItem): boolean {

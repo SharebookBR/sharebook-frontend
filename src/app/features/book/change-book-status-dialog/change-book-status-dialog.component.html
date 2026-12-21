@@ -22,11 +22,17 @@
       </mat-select>
     </mat-form-field>
 
-    <div class="alert alert-info" role="alert">
-      Por enquanto, só é possível alterar de Aguardando envio para Aguardando decisão da pessoa doadora.
-    </div>
+    @if (isEbookReactivation) {
+      <div class="alert alert-info" role="alert">
+        O livro digital voltará à vitrine. Nenhum e-mail será enviado, e o motivo ficará no histórico administrativo.
+      </div>
+    } @else {
+      <div class="alert alert-info" role="alert">
+        Por enquanto, só é possível alterar de Aguardando envio para Aguardando decisão da pessoa doadora.
+      </div>
 
-    <p class="text-muted">A pessoa antes escolhida será avisada, as demais solicitações voltam a aguardar decisão e este comentário ficará no histórico administrativo.</p>
+      <p class="text-muted">A pessoa antes escolhida será avisada, as demais solicitações voltam a aguardar decisão e este comentário ficará no histórico administrativo.</p>
+    }
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Motivo interno</mat-label>
