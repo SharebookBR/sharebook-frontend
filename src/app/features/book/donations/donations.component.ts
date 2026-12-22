@@ -368,7 +368,7 @@ export class DonationsComponent implements OnInit, OnDestroy {
       if (this.canShowWinner(book)) {
         details.push({
           label: this.getWinnerLabel(book),
-          value: book.winner || '-',
+          value: this.hasMultipleWinners(book) ? String(book.winnerCount) : book.winner || '-',
         });
       }
 
@@ -529,7 +529,7 @@ export class DonationsComponent implements OnInit, OnDestroy {
   }
 
   public getWinnerLabel(book: MyDonation): string {
-    return this.hasMultipleWinners(book) ? 'Pessoas ganhadoras' : 'Pessoa escolhida';
+    return this.hasMultipleWinners(book) ? 'Pessoas escolhidas' : 'Pessoa escolhida';
   }
 
   public getWinnerActionLabel(book: MyDonation): string {

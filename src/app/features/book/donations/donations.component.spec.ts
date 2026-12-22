@@ -146,8 +146,8 @@ describe('DonationsComponent release interest', () => {
     const card = component.getCard(book);
 
     expect(card.details).toContain(jasmine.objectContaining({
-      label: 'Pessoas ganhadoras',
-      value: '13 pessoas ganhadoras',
+      label: 'Pessoas escolhidas',
+      value: '13',
     }));
     expect(card.actions).toContain(jasmine.objectContaining({
       id: 'ShowWinnerInfo',
