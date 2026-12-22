@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { NEVER } from 'rxjs';
 import { AnaliseVisaoGeralComponent } from './analise-visao-geral.component';
 
 describe('AnaliseVisaoGeralComponent', () => {
@@ -100,5 +101,46 @@ describe('AnaliseVisaoGeralComponent', () => {
     expect(component.isPrelaunchBook(scheduledPhysical)).toBeTrue();
     expect(component.bookTypeLabel(digital)).toBe('Digital');
     expect(component.isPrelaunchBook(digital)).toBeFalse();
+  });
+
+  it('opens the tab named in the URL and keeps the URL in step', () => {
+    const original = window.location.pathname + window.location.search + window.location.hash;
+    window.history.replaceState(null, '', '#busca');
+    const http = { get: () => NEVER } as unknown as HttpClient;
+    const page = new AnaliseVisaoGeralComponent(http);
+
+    page.ngOnInit();
+    expect(page.activeTab).toBe('busca');
+
+    page.selectTab('livros');
+    expect(window.location.hash).toBe('#livros');
+    window.history.replaceState(null, '', original);
+  });
+
+  it('compares a closed week with the previous one, but not the week in progress', () => {
+    spyOn(component, 'currentWeekLabel').and.returnValue('2026-W03');
+    component.data = {
+      sessions: [{ label: '2026-W01', value: 100 }, { label: '2026-W02', value: 120 }, { label: '2026-W03', value: 5 }],
+      downloads: []
+    } as any;
+
+    component.selectedWeek = '2026-W02';
+    expect(component.kpiNote(component.sessionsMap)).toBe('+20% vs semana anterior');
+    component.selectedWeek = '2026-W03';
+    expect(component.kpiNote(component.sessionsMap)).toBe('semana em andamento');
+  });
+
+  it('totals each home shelf for the comparison table', () => {
+    component.data = {
+      homeShelfBooks: {
+        physical: [
+          { slug: 'a', title: 'Alfa', impressions: 300, clicks: 30 },
+          { slug: 'b', title: 'Beta', impressions: 100, clicks: 10 }
+        ]
+      }
+    } as any;
+
+    expect(component.shelfSummaries[0]).toEqual(jasmine.objectContaining({ impressions: 400, clicks: 40, ctr: 0.1 }));
+    expect(component.selectedShelf?.id).toBe('physical');
   });
 });

@@ -35,6 +35,7 @@ interface PhysicalShelfSort {
   column: PhysicalShelfSortColumn;
   direction: SortDirection;
 }
+type OverviewTab = 'resumo' | 'busca' | 'livros' | 'vitrines' | 'conversao';
 interface EventMetric { eventName: string; count: number; users: number; }
 interface PrelaunchInterestFunnel { startDate: string; clicks: number; conversions: number; }
 interface SearchTermMetric { term: string; count: number; users: number; }
@@ -111,6 +112,20 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   error = false;
   selectedWeek = '';
 
+  readonly tabs: { id: OverviewTab; label: string }[] = [
+    { id: 'resumo', label: 'Resumo' },
+    { id: 'busca', label: 'Busca' },
+    { id: 'livros', label: 'Livros' },
+    { id: 'vitrines', label: 'Vitrines da Home' },
+    { id: 'conversao', label: 'Conversão' }
+  ];
+  activeTab: OverviewTab = 'resumo';
+  searchSource: 'google' | 'site' = 'google';
+  bookRanking: 'views' | 'downloads' = 'views';
+  selectedShelfId = '';
+  showAllShelfBooks = false;
+  readonly shelfPreviewSize = 10;
+
   private chartSessions: Chart | null = null;
   private chartDownloads: Chart | null = null;
   private chartOrganic: Chart | null = null;
@@ -139,6 +154,8 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   constructor(private http: HttpClient) {}
 
   ngOnInit() {
+    const hash = window.location.hash.slice(1);
+    this.activeTab = this.tabs.find(tab => tab.id === hash)?.id ?? 'resumo';
     this.http.get<DashboardData>(`${environment.apiEndpoint}/analytics/dashboard`)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -220,6 +237,49 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   get kpiSignups(): number {
     if (!this.selectedWeek || this.selectedWeek === 'all') return this.data?.totalSignups ?? 0;
     return this.signupsMap[this.selectedWeek] ?? 0;
+  }
+
+  selectTab(tab: OverviewTab): void {
+    this.activeTab = tab;
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, '', `${pathname}${search}#${tab}`);
+  }
+
+  kpiNote(valuesByWeek: Record<string, number>): string {
+    if (!this.selectedWeek || this.selectedWeek === 'all') return 'últimas 12 semanas';
+    // A semana em andamento está incompleta: compará-la com uma semana cheia enganaria.
+    if (this.selectedWeek === this.currentWeekLabel()) return 'semana em andamento';
+
+    const previousWeek = this.allLabels[this.allLabels.indexOf(this.selectedWeek) - 1];
+    const previous = previousWeek ? valuesByWeek[previousWeek] ?? 0 : 0;
+    if (previous === 0) return this.isoToFriendly(this.selectedWeek);
+
+    const change = (((valuesByWeek[this.selectedWeek] ?? 0) - previous) / previous) * 100;
+    const prefix = change > 0 ? '+' : '';
+    return `${prefix}${change.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% vs semana anterior`;
+  }
+
+  get shelfSummaries(): (HomeShelfEntry & { impressions: number; clicks: number; ctr: number })[] {
+    return this.homeShelfEntries.map(shelf => {
+      const impressions = shelf.books.reduce((sum, book) => sum + book.impressions, 0);
+      const clicks = shelf.books.reduce((sum, book) => sum + book.clicks, 0);
+      return { ...shelf, impressions, clicks, ctr: impressions > 0 ? clicks / impressions : 0 };
+    });
+  }
+
+  get selectedShelf(): HomeShelfEntry | undefined {
+    const shelves = this.homeShelfEntries;
+    return shelves.find(shelf => shelf.id === this.selectedShelfId) ?? shelves[0];
+  }
+
+  selectShelf(shelfId: string): void {
+    this.selectedShelfId = shelfId;
+    this.showAllShelfBooks = false;
+  }
+
+  visibleShelfBooks(shelf: HomeShelfEntry): PhysicalShelfBookMetric[] {
+    const books = this.sortedPhysicalShelfBooks(shelf);
+    return this.showAllShelfBooks ? books : books.slice(0, this.shelfPreviewSize);
   }
 
   get weekOptions(): string[] {
@@ -425,23 +485,15 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
       : 0;
   }
 
-  get desktopSearches(): SearchDeviceMetric | undefined {
-    return this.searchAnalytics.devices.find(device => device.device === 'desktop');
-  }
-
   deviceShare(device: SearchDeviceMetric): number {
     return this.searchAnalytics.totalSearches > 0
       ? (device.count / this.searchAnalytics.totalSearches) * 100
       : 0;
   }
 
-  deviceLabel(device: string): string {
-    const labels: Record<string, string> = {
-      desktop: 'Computador',
-      mobile: 'Celular',
-      tablet: 'Tablet'
-    };
-    return labels[device] ?? device;
+  shareOfDevice(name: string): number {
+    const device = this.searchAnalytics.devices.find(item => item.device === name);
+    return device ? this.deviceShare(device) : 0;
   }
 
   get baseUrl(): string {

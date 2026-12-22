@@ -8,12 +8,16 @@
         <li class="breadcrumb-item active" aria-current="page">Visão geral</li>
       </ol>
     </nav>
+    @if (activeTab === 'busca') {
+      <span class="fixed-period">Período fixo: últimos {{ searchConsole.available && searchSource === 'google' ? 28 : 30 }} dias</span>
+    } @else {
     <select class="week-select" [(ngModel)]="selectedWeek" (ngModelChange)="onWeekChange($event)">
       <option value="all">Todas as semanas</option>
       @for (w of weekOptions; track w) {
         <option [value]="w">{{ isoToFriendly(w) }}</option>
       }
     </select>
+    }
   </div>
 
   @if (loading) {
@@ -27,31 +31,58 @@
   }
 
   @if (data && !loading) {
+    <div class="tabs" role="tablist" aria-label="Seções da visão geral">
+      @for (tab of tabs; track tab.id) {
+        <button type="button" role="tab" id="tab-{{ tab.id }}" [attr.aria-controls]="'panel-' + tab.id"
+          [attr.aria-selected]="activeTab === tab.id" (click)="selectTab(tab.id)">{{ tab.label }}</button>
+      }
+    </div>
+
+    <div role="tabpanel" id="panel-resumo" aria-labelledby="tab-resumo" [hidden]="activeTab !== 'resumo'">
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Sessões</div>
         <div class="kpi-value">{{ kpiSessions | number }}</div>
-        <div class="kpi-sub">{{ selectedWeek === 'all' ? 'últimas 12 semanas' : isoToFriendly(selectedWeek) }}</div>
+        <div class="kpi-sub">{{ kpiNote(sessionsMap) }}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Downloads</div>
         <div class="kpi-value">{{ kpiDownloads | number }}</div>
-        <div class="kpi-sub">{{ selectedWeek === 'all' ? 'últimas 12 semanas' : isoToFriendly(selectedWeek) }}</div>
+        <div class="kpi-sub">{{ kpiNote(downloadsMap) }}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Logins</div>
         <div class="kpi-value">{{ kpiLogins | number }}</div>
-        <div class="kpi-sub">{{ selectedWeek === 'all' ? 'últimas 12 semanas' : isoToFriendly(selectedWeek) }}</div>
+        <div class="kpi-sub">{{ kpiNote(loginsMap) }}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Cadastros</div>
         <div class="kpi-value">{{ kpiSignups | number }}</div>
-        <div class="kpi-sub">{{ selectedWeek === 'all' ? 'últimas 12 semanas' : isoToFriendly(selectedWeek) }}</div>
+        <div class="kpi-sub">{{ kpiNote(signupsMap) }}</div>
       </div>
     </div>
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Sessões por semana</h3>
+        <canvas #chartSessions></canvas>
+      </div>
+      <div class="card">
+        <h3>Downloads por semana</h3>
+        <canvas #chartDownloads></canvas>
+      </div>
+    </div>
+    </div>
+    <div role="tabpanel" id="panel-busca" aria-labelledby="tab-busca" [hidden]="activeTab !== 'busca'">
+    @if (searchConsole.available) {
+      <div class="segmented" role="group" aria-label="Origem da busca">
+        <button type="button" [attr.aria-pressed]="searchSource === 'google'" (click)="searchSource = 'google'">No Google</button>
+        <button type="button" [attr.aria-pressed]="searchSource === 'site'" (click)="searchSource = 'site'">Dentro do site</button>
+      </div>
+    }
+    <div [hidden]="!searchConsole.available || searchSource !== 'google'">
     @if (searchConsole.available) {
       <div class="card organic-card">
-        <h3>Google orgânico · últimos 28 dias</h3>
+        <h3>Google orgânico</h3>
         <div class="organic-period">
           <span>Dados fechados de {{ formatIsoDate(searchConsole.startDate) }} a {{ formatIsoDate(searchConsole.endDate) }}</span>
           <a href="https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Asharebook.com.br"
@@ -111,8 +142,10 @@
         </div>
       </div>
     }
+    </div>
+    <div [hidden]="searchConsole.available && searchSource === 'google'">
     <div class="card search-card">
-      <h3>Busca nos últimos 30 dias</h3>
+      <h3>Busca dentro do site</h3>
       <div class="search-kpi-grid">
         <div class="search-kpi">
           <span class="search-kpi-label">Buscas</span>
@@ -130,14 +163,12 @@
           <small>como foram digitados</small>
         </div>
         <div class="search-kpi">
-          <span class="search-kpi-label">No computador</span>
-          <strong>{{ desktopSearches ? (deviceShare(desktopSearches) | number:'1.0-0') : 0 }}%</strong>
-          <small>{{ desktopSearches?.count ?? 0 | number }} buscas</small>
+          <span class="search-kpi-label">No celular</span>
+          <strong>{{ shareOfDevice('mobile') | number:'1.0-0' }}%</strong>
+          <small>{{ shareOfDevice('desktop') | number:'1.0-0' }}% no computador</small>
         </div>
       </div>
-      <div class="search-details-grid">
-        <div>
-          <h4>Termos mais buscados</h4>
+      <h4 class="section-title">Termos mais buscados</h4>
           <table class="books-table events-table search-terms-table">
             <thead>
               <tr>
@@ -161,86 +192,15 @@
               }
             </tbody>
           </table>
-        </div>
-        <div>
-          <h4>Dispositivos</h4>
-          <div class="device-list">
-            @for (device of searchAnalytics.devices; track device) {
-              <div class="device-row">
-                <div class="device-summary">
-                  <span>{{ deviceLabel(device.device) }}</span>
-                  <strong>{{ deviceShare(device) | number:'1.0-0' }}%</strong>
-                </div>
-                <div class="device-track" aria-hidden="true">
-                  <div class="device-bar" [style.width.%]="deviceShare(device)"></div>
-                </div>
-                <small>{{ device.count | number }} buscas · {{ device.users | number }} usuários</small>
-              </div>
-            }
-          </div>
-          <p class="measurement-note">
-            Ainda não é possível separar buscas sem resultado: essa métrica não está disponível no GA4.
-          </p>
-        </div>
-      </div>
     </div>
-    <div class="charts-grid">
-      <div class="card">
-        <h3>Sessões por semana</h3>
-        <canvas #chartSessions></canvas>
-      </div>
-      <div class="card">
-        <h3>Downloads por semana</h3>
-        <canvas #chartDownloads></canvas>
-      </div>
     </div>
-    <div class="charts-grid home-shelf-grid">
-      @for (shelf of homeShelfEntries; track shelf.id) {
-        <div class="card physical-shelf-card">
-          <h3>Home · {{ shelf.label }}</h3>
-          <p class="physical-shelf-intro">
-            Impressão só conta quando pelo menos metade do card fica visível no carrossel. CTR mede o avanço da vitrine para a PDP.
-          </p>
-          <table class="books-table events-table physical-shelf-table">
-            <thead>
-              <tr>
-                <th [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'title') ?? 'none'">
-                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'title')">
-                    Livro <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'title') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'title') === 'desc' ? '↓' : '↕' }}</span>
-                  </button>
-                </th>
-                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'impressions') ?? 'none'">
-                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'impressions')">
-                    Impressões <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'impressions') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'impressions') === 'desc' ? '↓' : '↕' }}</span>
-                  </button>
-                </th>
-                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'clicks') ?? 'none'">
-                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'clicks')">
-                    Cliques <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'clicks') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'clicks') === 'desc' ? '↓' : '↕' }}</span>
-                  </button>
-                </th>
-                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'ctr') ?? 'none'">
-                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'ctr')">
-                    CTR <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'ctr') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'ctr') === 'desc' ? '↓' : '↕' }}</span>
-                  </button>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (book of sortedPhysicalShelfBooks(shelf); track book.slug; let i = $index) {
-                <tr>
-                  <td class="title"><span class="rank">{{ i + 1 }}</span><span class="physical-shelf-book-title">{{ book.title }}</span></td>
-                  <td class="text-right">{{ book.impressions | number }}</td>
-                  <td class="text-right">{{ book.clicks | number }}</td>
-                  <td class="text-right funnel-rate">{{ physicalShelfBookCtr(book) | percent:'1.1-1' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
     </div>
-    <div class="charts-grid">
+    <div role="tabpanel" id="panel-livros" aria-labelledby="tab-livros" [hidden]="activeTab !== 'livros'">
+    <div class="segmented" role="group" aria-label="Ranking de livros">
+      <button type="button" [attr.aria-pressed]="bookRanking === 'views'" (click)="bookRanking = 'views'">Mais vistos</button>
+      <button type="button" [attr.aria-pressed]="bookRanking === 'downloads'" (click)="bookRanking = 'downloads'">Mais baixados</button>
+    </div>
+    @if (bookRanking === 'views') {
       <div class="card">
         <h3>Top {{ currentTopViews.length }} livros por visualizações</h3>
         <table class="books-table">
@@ -273,6 +233,7 @@
           }
         </table>
       </div>
+    } @else {
       <div class="card">
         <h3>Top {{ currentTopDownloads.length }} livros por downloads</h3>
         <table class="books-table">
@@ -290,8 +251,83 @@
           }
         </table>
       </div>
+    }
     </div>
-    <div class="charts-grid">
+    <div role="tabpanel" id="panel-vitrines" aria-labelledby="tab-vitrines" [hidden]="activeTab !== 'vitrines'">
+    @if (selectedShelf; as shelf) {
+      <div class="card shelf-card">
+        <h3>Comparativo das vitrines</h3>
+        <table class="books-table events-table">
+          <thead>
+            <tr>
+              <th>Vitrine</th>
+              <th class="text-right">Impressões</th>
+              <th class="text-right">Cliques</th>
+              <th class="text-right">CTR</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of shelfSummaries; track item.id) {
+              <tr [class.is-selected]="item.id === shelf.id">
+                <td><button type="button" class="link-button" [attr.aria-pressed]="item.id === shelf.id" (click)="selectShelf(item.id)">{{ item.label }}</button></td>
+                <td class="text-right">{{ item.impressions | number }}</td>
+                <td class="text-right">{{ item.clicks | number }}</td>
+                <td class="text-right funnel-rate">{{ item.ctr | percent:'1.1-1' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="panel-note">Impressão conta quando metade do card fica visível no carrossel. CTR mede o avanço para a página do livro.</p>
+      </div>
+      <div class="card shelf-card">
+        <h3>Livros da vitrine: {{ shelf.label }}</h3>
+          <table class="books-table events-table physical-shelf-table">
+            <thead>
+              <tr>
+                <th [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'title') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'title')">
+                    Livro <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'title') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'title') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'impressions') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'impressions')">
+                    Impressões <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'impressions') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'impressions') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'clicks') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'clicks')">
+                    Cliques <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'clicks') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'clicks') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="physicalShelfSortDirection(shelf.id, 'ctr') ?? 'none'">
+                  <button type="button" class="table-sort-button" (click)="sortPhysicalShelf(shelf.id, 'ctr')">
+                    CTR <span aria-hidden="true">{{ physicalShelfSortDirection(shelf.id, 'ctr') === 'asc' ? '↑' : physicalShelfSortDirection(shelf.id, 'ctr') === 'desc' ? '↓' : '↕' }}</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (book of visibleShelfBooks(shelf); track book.slug; let i = $index) {
+                <tr>
+                  <td class="title"><span class="rank">{{ i + 1 }}</span><span class="physical-shelf-book-title">{{ book.title }}</span></td>
+                  <td class="text-right">{{ book.impressions | number }}</td>
+                  <td class="text-right">{{ book.clicks | number }}</td>
+                  <td class="text-right funnel-rate">{{ physicalShelfBookCtr(book) | percent:'1.1-1' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        @if (shelf.books.length > shelfPreviewSize) {
+          <button type="button" class="link-button show-all" (click)="showAllShelfBooks = !showAllShelfBooks">
+            {{ showAllShelfBooks ? 'Ver menos' : 'Ver todos os ' + shelf.books.length + ' livros' }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="card"><p class="empty-row">Sem dados das vitrines neste período.</p></div>
+    }
+    </div>
+    <div role="tabpanel" id="panel-conversao" aria-labelledby="tab-conversao" [hidden]="activeTab !== 'conversao'">
       <div class="card events-card funnel-card">
         <h3>Funis de conversão</h3>
         <table class="books-table events-table">
@@ -331,8 +367,8 @@
           </tbody>
         </table>
       </div>
-      <div class="card events-card">
-        <h3>Eventos</h3>
+      <details class="card events-details">
+        <summary>Todos os eventos (para investigar)</summary>
         <table class="books-table events-table">
           <thead>
             <tr>
@@ -356,7 +392,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </details>
     </div>
   }
 </div>
