@@ -74,10 +74,10 @@
     </div>
     <div role="tabpanel" id="panel-busca" aria-labelledby="tab-busca" [hidden]="activeTab !== 'busca'">
     @if (searchConsole.available) {
-      <div class="segmented" role="group" aria-label="Origem da busca">
+      <fieldset class="segmented" aria-label="Origem da busca">
         <button type="button" [attr.aria-pressed]="searchSource === 'google'" (click)="searchSource = 'google'">No Google</button>
         <button type="button" [attr.aria-pressed]="searchSource === 'site'" (click)="searchSource = 'site'">Dentro do site</button>
-      </div>
+      </fieldset>
     }
     <div [hidden]="!searchConsole.available || searchSource !== 'google'">
     @if (searchConsole.available) {
@@ -196,10 +196,10 @@
     </div>
     </div>
     <div role="tabpanel" id="panel-livros" aria-labelledby="tab-livros" [hidden]="activeTab !== 'livros'">
-    <div class="segmented" role="group" aria-label="Ranking de livros">
+    <fieldset class="segmented" aria-label="Ranking de livros">
       <button type="button" [attr.aria-pressed]="bookRanking === 'views'" (click)="bookRanking = 'views'">Mais vistos</button>
       <button type="button" [attr.aria-pressed]="bookRanking === 'downloads'" (click)="bookRanking = 'downloads'">Mais baixados</button>
-    </div>
+    </fieldset>
     @if (bookRanking === 'views') {
       <div class="card">
         <h3>Top {{ currentTopViews.length }} livros por visualizações</h3>

@@ -302,9 +302,9 @@
   white-space: nowrap;
 }
 .tabs button[aria-selected="true"] { border-bottom-color: #29abe2; color: #0b7fb3; font-weight: 600; }
-.segmented { background: #fff; border: 1px solid #d0e8f5; border-radius: 8px; display: inline-flex; margin-bottom: 12px; overflow: hidden; }
+.segmented { min-width: 0; padding: 0; background: #fff; border: 1px solid #d0e8f5; border-radius: 8px; display: inline-flex; margin-bottom: 12px; overflow: hidden; }
 .segmented button { background: none; border: 0; cursor: pointer; font-size: 13px; padding: 7px 14px; }
-.segmented button[aria-pressed="true"] { background: #29abe2; color: #fff; }
+.segmented button[aria-pressed="true"] { background: #0a6f9c; color: #fff; }
 .fixed-period { color: #888; font-size: 13px; }
 .section-title { color: #555; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; margin: 0 0 10px; text-transform: uppercase; }
 .link-button { background: none; border: 0; color: #0b7fb3; cursor: pointer; padding: 0; text-align: left; }
