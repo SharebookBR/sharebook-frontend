@@ -534,7 +534,7 @@ export class DonationsComponent implements OnInit, OnDestroy {
 
   public getWinnerActionLabel(book: MyDonation): string {
     return this.hasMultipleWinners(book)
-      ? `Gerenciar ${book.winnerCount} pessoas ganhadoras`
+      ? 'Pessoas escolhidas'
       : 'Ver pessoa escolhida';
   }
 

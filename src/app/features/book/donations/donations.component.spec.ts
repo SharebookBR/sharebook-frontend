@@ -151,7 +151,7 @@ describe('DonationsComponent release interest', () => {
     }));
     expect(card.actions).toContain(jasmine.objectContaining({
       id: 'ShowWinnerInfo',
-      label: 'Gerenciar 13 pessoas ganhadoras',
+      label: 'Pessoas escolhidas',
     }));
     expect(card.actions.map((action) => action.id)).not.toContain('markAsFinished');
     expect(card.actions.map((action) => action.id)).not.toContain('CancelDonation');
