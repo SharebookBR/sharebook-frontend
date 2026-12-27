@@ -154,6 +154,23 @@ describe('HomeComponent campaign analytics', () => {
     ]);
   });
 
+  it('keeps Bruxa por Acaso at the front of the witches showcase', () => {
+    const component = createComponent();
+    const categoryService = (component as any)._categoryService;
+    const bookService = (component as any)._scBook;
+    categoryService.getByHierarchySlugs = jasmine.createSpy().and.returnValue(of({ id: 'witches-category' }));
+    bookService.getBooksByCategoryId = jasmine.createSpy().and.returnValue(of({
+      items: [
+        { slug: 'outra-bruxa', title: 'Outra Bruxa' },
+        { slug: 'bruxa-por-acaso-o-gala-de-milhoes', title: 'Bruxa por Acaso e o Galã de Milhões' },
+      ]
+    }));
+
+    component.getWitchesShowcase();
+
+    expect(component.witchesShowcase[0].slug).toBe('bruxa-por-acaso-o-gala-de-milhoes');
+  });
+
   it('does not attempt a banner view during SSR', () => {
     const component = createComponent('server');
 

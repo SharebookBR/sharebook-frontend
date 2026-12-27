@@ -37,6 +37,10 @@ const PRIORITY_DANGEROUS_LOVE_BOOK_SLUGS = [
   'carmilla'
 ];
 
+const PRIORITY_WITCHES_BOOK_SLUGS = [
+  'bruxa-por-acaso-o-gala-de-milhoes'
+];
+
 type HomeShelfId =
   | 'physical'
   | 'hunger_games'
@@ -72,6 +76,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private _destroySubscribes$ = new Subject<void>();
   private readonly _editorialShowcaseRandomSeed: number;
+  private _witchesPool: Book[] = [];
   private _childrenPool: Book[] = [];
   private _dangerousLovePool: Book[] = [];
   private _browserShuffleTimeouts: ReturnType<typeof setTimeout>[] = [];
@@ -181,9 +186,11 @@ export class HomeComponent implements OnInit, OnDestroy {
         takeUntil(this._destroySubscribes$)
       )
       .subscribe((response) => {
-        this.witchesShowcase = this.shuffleBooks(
-          response.items ?? [],
-          this._editorialShowcaseRandomSeed + 1
+        this._witchesPool = response.items ?? [];
+        this.witchesShowcase = this.selectShowcaseBooksWithPriorities(
+          this._witchesPool,
+          this._editorialShowcaseRandomSeed + 1,
+          PRIORITY_WITCHES_BOOK_SLUGS
         );
         this.shuffleShowcaseInBrowser('witches');
         this._cdr.markForCheck();
@@ -276,8 +283,12 @@ export class HomeComponent implements OnInit, OnDestroy {
     const timeout = setTimeout(() => {
       const seed = this.createBrowserRandomSeed();
 
-      if (showcase === 'witches' && this.witchesShowcase.length > 1) {
-        this.witchesShowcase = this.shuffleBooks(this.witchesShowcase, seed + 1);
+      if (showcase === 'witches' && this._witchesPool.length > 1) {
+        this.witchesShowcase = this.selectShowcaseBooksWithPriorities(
+          this._witchesPool,
+          seed + 1,
+          PRIORITY_WITCHES_BOOK_SLUGS
+        );
       }
 
       if (showcase === 'children' && this._childrenPool.length > 1) {
