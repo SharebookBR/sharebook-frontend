@@ -23,11 +23,18 @@ const HUNGER_GAMES_SERIES_ORDER = [
 ];
 
 const PRIORITY_PHYSICAL_BOOK_SLUGS = [
+  'bill-gates-x-bill-gates-o-pensamento-do-maior',
   'a-paciente-silenciosa',
   'a-menina-que-roubava-livros_copy1',
   'harry-potter-e-a-pedra-filosofal_copy4',
   'e-assim-que-acaba_copy1',
   'o-hobbit'
+];
+
+const PRIORITY_DANGEROUS_LOVE_BOOK_SLUGS = [
+  'dom-casmurro_copy2',
+  'o-fantasma-da-opera',
+  'carmilla'
 ];
 
 type HomeShelfId =
@@ -135,7 +142,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   public onShelfBookImpression(shelfId: HomeShelfId, selection: BookShelfSelection): void {
-    this._analytics.sendEvent(`${shelfId}_shelf_book_impression`, {
+    this._analytics.sendEvent(this.getShelfPositionEventName(shelfId, selection.position, 'impression'), {
       book_title: selection.book.title,
       book_slug: selection.book.slug,
       shelf_id: shelfId,
@@ -144,7 +151,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   public onShelfBookClick(shelfId: HomeShelfId, selection: BookShelfSelection): void {
-    this._analytics.sendEvent(`${shelfId}_shelf_book_click`, {
+    this._analytics.sendEvent(this.getShelfPositionEventName(shelfId, selection.position, 'click'), {
       book_title: selection.book.title,
       book_slug: selection.book.slug,
       shelf_id: shelfId,
@@ -192,9 +199,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       )
       .subscribe((response) => {
         this._dangerousLovePool = response.items ?? [];
-        this.dangerousLoveShowcase = this.selectShowcaseBooks(
+        this.dangerousLoveShowcase = this.selectShowcaseBooksWithPriorities(
           this._dangerousLovePool,
-          this._editorialShowcaseRandomSeed + 2
+          this._editorialShowcaseRandomSeed + 2,
+          PRIORITY_DANGEROUS_LOVE_BOOK_SLUGS
         );
         this.shuffleShowcaseInBrowser('dangerousLove');
         this._cdr.markForCheck();
@@ -277,7 +285,11 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
 
       if (showcase === 'dangerousLove' && this._dangerousLovePool.length > 1) {
-        this.dangerousLoveShowcase = this.selectShowcaseBooks(this._dangerousLovePool, seed + 2);
+        this.dangerousLoveShowcase = this.selectShowcaseBooksWithPriorities(
+          this._dangerousLovePool,
+          seed + 2,
+          PRIORITY_DANGEROUS_LOVE_BOOK_SLUGS
+        );
       }
 
       this._cdr.markForCheck();
@@ -304,6 +316,28 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private selectShowcaseBooks<T>(books: T[], seed: number): T[] {
     return this.shuffleBooks(books, seed).slice(0, 12);
+  }
+
+  private selectShowcaseBooksWithPriorities(
+    books: Book[],
+    seed: number,
+    prioritySlugs: readonly string[]
+  ): Book[] {
+    const priorityBySlug = new Map(prioritySlugs.map((slug, index) => [slug, index]));
+    const priorityBooks = books
+      .filter(book => priorityBySlug.has(book.slug))
+      .sort((left, right) => priorityBySlug.get(left.slug)! - priorityBySlug.get(right.slug)!);
+    const remainingBooks = books.filter(book => !priorityBySlug.has(book.slug));
+
+    return [...priorityBooks, ...this.shuffleBooks(remainingBooks, seed)].slice(0, 12);
+  }
+
+  private getShelfPositionEventName(
+    shelfId: HomeShelfId,
+    position: number,
+    interaction: 'impression' | 'click'
+  ): string {
+    return `shelf_${shelfId}_p${position}_${interaction}`;
   }
 
   private createSeededRandom(seed: number): () => number {

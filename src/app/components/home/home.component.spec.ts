@@ -56,13 +56,13 @@ describe('HomeComponent campaign analytics', () => {
     component.onShelfBookImpression('witches', selection);
     component.onShelfBookClick('witches', selection);
 
-    expect(analytics.sendEvent).toHaveBeenCalledWith('witches_shelf_book_impression', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('shelf_witches_p1_impression', {
       book_title: 'Livro Físico',
       book_slug: 'livro-fisico',
       shelf_id: 'witches',
       position: 1,
     });
-    expect(analytics.sendEvent).toHaveBeenCalledWith('witches_shelf_book_click', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('shelf_witches_p1_click', {
       book_title: 'Livro Físico',
       book_slug: 'livro-fisico',
       shelf_id: 'witches',
@@ -80,13 +80,13 @@ describe('HomeComponent campaign analytics', () => {
     component.onShelfBookImpression('children', selection);
     component.onShelfBookClick('children', selection);
 
-    expect(analytics.sendEvent).toHaveBeenCalledWith('children_shelf_book_impression', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('shelf_children_p1_impression', {
       book_title: 'Livro Infantil',
       book_slug: 'livro-infantil',
       shelf_id: 'children',
       position: 1,
     });
-    expect(analytics.sendEvent).toHaveBeenCalledWith('children_shelf_book_click', {
+    expect(analytics.sendEvent).toHaveBeenCalledWith('shelf_children_p1_click', {
       book_title: 'Livro Infantil',
       book_slug: 'livro-infantil',
       shelf_id: 'children',
@@ -116,6 +116,7 @@ describe('HomeComponent campaign analytics', () => {
     const component = createComponent();
     const books = [
       { slug: 'normal-mais-recente', title: 'Normal mais recente' },
+      { slug: 'bill-gates-x-bill-gates-o-pensamento-do-maior', title: 'Bill Gates x Bill Gates' },
       { slug: 'o-hobbit', title: 'O Hobbit' },
       { slug: 'a-paciente-silenciosa', title: 'A Paciente Silenciosa' },
       { slug: 'normal-anterior', title: 'Normal anterior' },
@@ -124,10 +125,32 @@ describe('HomeComponent campaign analytics', () => {
     const ordered = (component as any).orderFeaturedPrintedBooks(books);
 
     expect(ordered.map((book: any) => book.slug)).toEqual([
+      'bill-gates-x-bill-gates-o-pensamento-do-maior',
       'a-paciente-silenciosa',
       'o-hobbit',
       'normal-mais-recente',
       'normal-anterior',
+    ]);
+  });
+
+  it('keeps the three dangerous-love winners at the front after every selection', () => {
+    const component = createComponent();
+    const tagService = (component as any)._tagService;
+    tagService.getBooksByTag = () => of({
+      items: [
+        { slug: 'outro', title: 'Outro' },
+        { slug: 'carmilla', title: 'Carmilla' },
+        { slug: 'dom-casmurro_copy2', title: 'Dom Casmurro' },
+        { slug: 'o-fantasma-da-opera', title: 'O Fantasma da Ópera' },
+      ]
+    });
+
+    component.getDangerousLoveShowcase();
+
+    expect(component.dangerousLoveShowcase.slice(0, 3).map(book => book.slug)).toEqual([
+      'dom-casmurro_copy2',
+      'o-fantasma-da-opera',
+      'carmilla'
     ]);
   });
 

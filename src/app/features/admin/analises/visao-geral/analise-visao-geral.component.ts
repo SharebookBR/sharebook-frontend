@@ -21,6 +21,7 @@ interface BookMetric {
 interface PhysicalShelfBookMetric {
   slug: string;
   title: string;
+  position?: number;
   impressions: number;
   clicks: number;
 }
@@ -29,7 +30,7 @@ interface HomeShelfEntry {
   label: string;
   books: PhysicalShelfBookMetric[];
 }
-type PhysicalShelfSortColumn = 'title' | 'impressions' | 'clicks' | 'ctr';
+type PhysicalShelfSortColumn = 'position' | 'title' | 'impressions' | 'clicks' | 'ctr';
 type SortDirection = 'asc' | 'desc';
 interface PhysicalShelfSort {
   column: PhysicalShelfSortColumn;
@@ -338,8 +339,16 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     const multiplier = sort.direction === 'asc' ? 1 : -1;
 
     return [...shelf.books].sort((first, second) => {
-      const firstValue = sort.column === 'ctr' ? this.physicalShelfBookCtr(first) : first[sort.column];
-      const secondValue = sort.column === 'ctr' ? this.physicalShelfBookCtr(second) : second[sort.column];
+      const firstValue = sort.column === 'ctr'
+        ? this.physicalShelfBookCtr(first)
+        : sort.column === 'position'
+          ? first.position ?? Number.MAX_SAFE_INTEGER
+          : first[sort.column];
+      const secondValue = sort.column === 'ctr'
+        ? this.physicalShelfBookCtr(second)
+        : sort.column === 'position'
+          ? second.position ?? Number.MAX_SAFE_INTEGER
+          : second[sort.column];
       const comparison = typeof firstValue === 'string'
         ? firstValue.localeCompare(secondValue as string, 'pt-BR', { sensitivity: 'base' })
         : (firstValue as number) - (secondValue as number);
