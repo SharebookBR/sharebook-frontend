@@ -130,6 +130,21 @@ describe('AnaliseVisaoGeralComponent', () => {
     expect(component.kpiNote(component.sessionsMap)).toBe('semana em andamento');
   });
 
+  it('counts successful book requests in the selected week and total period', () => {
+    component.data = {
+      eventSummary: [{ eventName: 'book_request_success', count: 9, users: 8 }],
+      eventSummaryPerWeek: {
+        '2026-W01': [{ eventName: 'book_request_success', count: 4, users: 4 }],
+        '2026-W02': [{ eventName: 'book_request_success', count: 5, users: 4 }]
+      }
+    } as any;
+    component.selectedWeek = '2026-W01';
+    expect(component.kpiRequests).toBe(4);
+    expect(component.requestsMap['2026-W02']).toBe(5);
+    component.selectedWeek = 'all';
+    expect(component.kpiRequests).toBe(9);
+  });
+
   it('totals each home shelf for the comparison table', () => {
     component.data = {
       homeShelfBooks: {

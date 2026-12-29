@@ -106,6 +106,9 @@ interface DashboardData {
 export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('chartSessions') chartSessionsRef: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartDownloads') chartDownloadsRef: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartLogins') chartLoginsRef: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartSignups') chartSignupsRef: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartRequests') chartRequestsRef: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartOrganic') chartOrganicRef: ElementRef<HTMLCanvasElement>;
 
   data: DashboardData | null = null;
@@ -129,6 +132,9 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   private chartSessions: Chart | null = null;
   private chartDownloads: Chart | null = null;
+  private chartLogins: Chart | null = null;
+  private chartSignups: Chart | null = null;
+  private chartRequests: Chart | null = null;
   private chartOrganic: Chart | null = null;
   private destroy$ = new Subject<void>();
   private readonly physicalShelfSorts: Record<string, PhysicalShelfSort> = {};
@@ -188,6 +194,9 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     this.destroy$.complete();
     this.chartSessions?.destroy();
     this.chartDownloads?.destroy();
+    this.chartLogins?.destroy();
+    this.chartSignups?.destroy();
+    this.chartRequests?.destroy();
     this.chartOrganic?.destroy();
   }
 
@@ -196,6 +205,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     const s = new Set([
       ...this.data.sessions.map(x => x.label),
       ...this.data.downloads.map(x => x.label)
+      , ...this.data.logins.map(x => x.label), ...this.data.signups.map(x => x.label)
     ]);
     return Array.from(s).sort();
   }
@@ -228,6 +238,22 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   get signupsMap(): Record<string, number> {
     return (this.data?.signups ?? []).reduce((acc, x) => { acc[x.label] = x.value; return acc; }, {} as Record<string, number>);
+  }
+
+  get requestsMap(): Record<string, number> {
+    return Object.entries(this.data?.eventSummaryPerWeek ?? {}).reduce((acc, [week, events]) => {
+      acc[week] = events.find(event => event.eventName === 'book_request_success')?.count ?? 0;
+      return acc;
+    }, {} as Record<string, number>);
+  }
+
+  get totalRequests(): number {
+    return this.data?.eventSummary?.find(event => event.eventName === 'book_request_success')?.count ?? 0;
+  }
+
+  get kpiRequests(): number {
+    if (!this.selectedWeek || this.selectedWeek === 'all') return this.totalRequests;
+    return this.requestsMap[this.selectedWeek] ?? 0;
   }
 
   get kpiLogins(): number {
@@ -574,6 +600,27 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
       },
       options: opts
     });
+
+    const makeWeeklyChart = (canvas: ElementRef<HTMLCanvasElement> | undefined, values: Record<string, number>, color: string): Chart | null => {
+      if (!canvas?.nativeElement) return null;
+      return new Chart(canvas.nativeElement, {
+        type: 'bar',
+        data: {
+          labels: friendlyLabels,
+          datasets: [{
+            data: isoLabels.map(label => values[label] ?? 0),
+            backgroundColor: isoLabels.map(label => label === current ? this.ORANGE_DL : color),
+            borderColor: brS,
+            borderWidth: 1,
+            borderRadius: 4
+          }]
+        },
+        options: opts
+      });
+    };
+    this.chartLogins = makeWeeklyChart(this.chartLoginsRef, this.loginsMap, this.BLUE_DIM);
+    this.chartSignups = makeWeeklyChart(this.chartSignupsRef, this.signupsMap, this.BLUE_DIM2);
+    this.chartRequests = makeWeeklyChart(this.chartRequestsRef, this.requestsMap, this.ORANGE_DL);
   }
 
   private buildOrganicChart() {
@@ -656,5 +703,15 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     this.chartDownloads.data.datasets[0].backgroundColor = bgD;
     this.chartDownloads.data.datasets[0].borderColor = brS;
     this.chartDownloads.update();
+    [
+      [this.chartLogins, this.BLUE_DIM],
+      [this.chartSignups, this.BLUE_DIM2],
+      [this.chartRequests, this.ORANGE_DL]
+    ].forEach(([chart, color]: [Chart | null, string]) => {
+      if (!chart) return;
+      chart.data.datasets[0].backgroundColor = labels.map(label => current === 'all' ? color : (label === current ? this.ORANGE_DL : this.BLUE_DIM2));
+      chart.data.datasets[0].borderColor = brS;
+      chart.update();
+    });
   }
 }

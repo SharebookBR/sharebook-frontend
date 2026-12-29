@@ -60,6 +60,11 @@
         <div class="kpi-value">{{ kpiSignups | number }}</div>
         <div class="kpi-sub">{{ kpiNote(signupsMap) }}</div>
       </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Solicitações</div>
+        <div class="kpi-value">{{ kpiRequests | number }}</div>
+        <div class="kpi-sub">{{ kpiNote(requestsMap) }}</div>
+      </div>
     </div>
     <div class="charts-grid">
       <div class="card">
@@ -69,6 +74,18 @@
       <div class="card">
         <h3>Downloads por semana</h3>
         <canvas #chartDownloads></canvas>
+      </div>
+      <div class="card">
+        <h3>Logins por semana</h3>
+        <canvas #chartLogins></canvas>
+      </div>
+      <div class="card">
+        <h3>Cadastros por semana</h3>
+        <canvas #chartSignups></canvas>
+      </div>
+      <div class="card">
+        <h3>Solicitações enviadas por semana</h3>
+        <canvas #chartRequests></canvas>
       </div>
     </div>
     </div>
