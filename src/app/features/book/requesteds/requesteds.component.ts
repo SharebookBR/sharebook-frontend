@@ -104,6 +104,20 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     }
   }
 
+  public isAwaitingDecision(status: string): boolean {
+    return status === BookRequestStatus.AWAITING_ACTION;
+  }
+
+  public isChoiceDateOverdue(chooseDate: string | null | undefined): boolean {
+    if (!chooseDate) {
+      return false;
+    }
+
+    const expectedDate = chooseDate.slice(0, 10);
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    return expectedDate < todayUtc;
+  }
+
   public isDonated(status: string): boolean {
     return status === BookRequestStatus.DONATED || status === BookRequestStatus.DONATED_EXTRA;
   }

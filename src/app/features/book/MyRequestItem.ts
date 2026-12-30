@@ -6,6 +6,7 @@ export class MyRequestItem {
   statusCode: string;
   bookStatus: string;
   trackingNumber: string;
+  chooseDate?: string | null;
   bookId: string;
   slug: string;
   imageSlug: string;

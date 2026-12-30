@@ -265,3 +265,8 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.request-card__decision-late {
+  margin-top: 8px;
+  color: #8a4b08;
+  font-size: 0.9rem;
+}

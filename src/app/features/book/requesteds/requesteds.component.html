@@ -92,6 +92,17 @@
                 }
               </div>
               <div class="request-card__meta">
+                @if (isAwaitingDecision(element.status) && element.chooseDate) {
+                  <div class="meta-line">
+                    <span class="meta-label">Data prevista da escolha:</span>
+                    <span class="meta-value">{{ element.chooseDate | date:'dd/MM/yyyy':'UTC' }}</span>
+                  </div>
+                  @if (isChoiceDateOverdue(element.chooseDate)) {
+                    <div class="request-card__decision-late" role="status">
+                      A data prevista passou. Estamos aguardando a decisão da pessoa doadora.
+                    </div>
+                  }
+                }
                 @if (showLogistics(element)) {
                   <div class="meta-line">
                     <span class="meta-label">Logística:</span>

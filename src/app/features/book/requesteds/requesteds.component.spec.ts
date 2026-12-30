@@ -83,6 +83,14 @@ describe('RequestedsComponent', () => {
     expect(component.getStatusBadgeLabel('Donated')).toBe('Ganhou');
   });
 
+  it('shows a choice date as overdue only after the expected date has passed', () => {
+    expect(component.isAwaitingDecision('WaitingAction')).toBeTrue();
+    expect(component.isAwaitingDecision('Denied')).toBeFalse();
+    expect(component.isChoiceDateOverdue('2000-01-01T00:00:00Z')).toBeTrue();
+    expect(component.isChoiceDateOverdue('2099-01-01T00:00:00Z')).toBeFalse();
+    expect(component.isChoiceDateOverdue(null)).toBeFalse();
+  });
+
   it('should filter downloaded ebooks independently from physical requests', () => {
     component.downloadedEbooks = [
       { id: 'ebook-1', title: 'Drácula', author: 'Bram Stoker', slug: 'dracula', imageSlug: 'dracula.jpg', imageVersion: 1 },
