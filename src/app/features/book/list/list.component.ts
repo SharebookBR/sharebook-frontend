@@ -43,6 +43,7 @@ export class ListComponent implements OnInit, OnDestroy {
   selectedFilter: AdminBooksFilter = 'needsAction';
   statusFilter = '';
   searchTerm = '';
+  private bookIdFilter?: string;
   currentPage = 1;
   pageSize = 24;
   totalItems = 0;
@@ -66,7 +67,7 @@ export class ListComponent implements OnInit, OnDestroy {
   loadBooks() {
     this.isLoadingSubject.next(true);
     this._scBook
-      .getAdminBooks(this.currentPage, this.pageSize, this.searchTerm, this.statusFilter, this.selectedFilter)
+      .getAdminBooks(this.currentPage, this.pageSize, this.searchTerm, this.statusFilter, this.selectedFilter, undefined, this.bookIdFilter)
       .pipe(
         takeUntil(this._destroySubscribes$),
         finalize(() => this.isLoadingSubject.next(false)),
@@ -106,6 +107,12 @@ export class ListComponent implements OnInit, OnDestroy {
         title: getStatusDescription(BookDonationStatus[key]),
       });
     });
+
+    this.bookIdFilter = this._activatedRoute.snapshot.queryParamMap.get('bookId') || undefined;
+    if (this.bookIdFilter) {
+      this.selectedFilter = 'all';
+      this.statusFilter = '';
+    }
 
     this.loadBooks();
   }

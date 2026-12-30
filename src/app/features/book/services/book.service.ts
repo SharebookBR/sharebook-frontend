@@ -57,7 +57,8 @@ export class BookService {
     search?: string,
     status?: string,
     bucket?: string,
-    type?: string
+    type?: string,
+    bookId?: string
   ): Observable<AdminBookList> {
     let params = new HttpParams()
       .set('page', page.toString())
@@ -77,6 +78,10 @@ export class BookService {
 
     if (type) {
       params = params.set('type', type);
+    }
+
+    if (bookId) {
+      params = params.set('bookId', bookId);
     }
 
     return this._http.get<AdminBookList>(`${this.config.apiEndpoint}/book/Admin`, { params });
