@@ -121,7 +121,9 @@ describe('AnaliseVisaoGeralComponent', () => {
     spyOn(component, 'currentWeekLabel').and.returnValue('2026-W03');
     component.data = {
       sessions: [{ label: '2026-W01', value: 100 }, { label: '2026-W02', value: 120 }, { label: '2026-W03', value: 5 }],
-      downloads: []
+      downloads: [],
+      logins: [],
+      signups: []
     } as any;
 
     component.selectedWeek = '2026-W02';
