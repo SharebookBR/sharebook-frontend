@@ -134,6 +134,19 @@ describe('RequestedsComponent', () => {
     expect(component.canMarkAsReceived({ status: 'Donated', bookStatus: 'Received' } as any)).toBeFalse();
     expect(component.canMarkAsReceived({ status: 'WaitingAction', bookStatus: 'Sent' } as any)).toBeFalse();
   });
+  it('only offers cancellation while the request and donation are both open', () => {
+    for (const bookStatus of ['Available', 'AwaitingDonorDecision']) {
+      expect(component.canCancelRequest({ status: 'WaitingAction', bookStatus } as any)).toBeTrue();
+    }
+    for (const bookStatus of ['WaitingSend', 'Sent', 'Received', 'Canceled']) {
+      const staleRequest = { status: 'WaitingAction', bookStatus } as any;
+      expect(component.canCancelRequest(staleRequest)).toBeFalse();
+      expect(component.isClosedDonation(staleRequest)).toBeTrue();
+    }
+    expect(component.canCancelRequest({ status: 'Canceled', bookStatus: 'Available' } as any)).toBeFalse();
+    expect(component.isClosedDonation({ status: 'Donated', bookStatus: 'Received' } as any)).toBeFalse();
+  });
+
   it('should render canceled status badge with danger colors', () => {
     expect(component.getStatusBadgeBackgroundColor('Canceled')).toBe('#dc3545');
     expect(component.getStatusBadgeTextColor('Canceled')).toBe('#fff');

@@ -284,8 +284,23 @@ export class RequestedsComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  public canCancelRequest(param: MyRequestItem): boolean {
-    return param.status === BookRequestStatus.AWAITING_ACTION;
+  public isClosedDonation(item: MyRequestItem): boolean {
+    return this.isAwaitingDecision(item.status) &&
+      ['waitingsend', 'sent', 'received', 'canceled'].includes((item.bookStatus || '').toLowerCase());
+  }
+
+  public canCancelRequest(item: MyRequestItem): boolean {
+    return this.isAwaitingDecision(item.status) &&
+      ['available', 'awaitingdonordecision'].includes((item.bookStatus || '').toLowerCase());
+  }
+
+  private isPendingRequest(item: MyRequestItem): boolean {
+    return this.isAwaitingDecision(item.status) && !this.isClosedDonation(item);
+  }
+
+  private isFinishedRequest(item: MyRequestItem): boolean {
+    return item.status === BookRequestStatus.REFUSED || item.status === BookRequestStatus.CANCELED ||
+      this.isClosedDonation(item);
   }
 
   public canTalkToDonor(param: MyRequestItem): boolean {
@@ -349,7 +364,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public get waitingDecisionCount(): number {
-    return this.allRequestedBooks.filter(x => x.status === BookRequestStatus.AWAITING_ACTION).length;
+    return this.allRequestedBooks.filter(x => this.isPendingRequest(x)).length;
   }
 
   public get wonCount(): number {
@@ -357,9 +372,7 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   }
 
   public get finishedCount(): number {
-    return this.allRequestedBooks.filter(x =>
-      x.status === BookRequestStatus.REFUSED || x.status === BookRequestStatus.CANCELED
-    ).length;
+    return this.allRequestedBooks.filter(x => this.isFinishedRequest(x)).length;
   }
 
   private applyFilters(): void {
@@ -386,11 +399,11 @@ export class RequestedsComponent implements OnInit, OnDestroy {
   private matchesFilter(request: MyRequestItem): boolean {
     switch (this.selectedFilter) {
       case 'awaiting':
-        return request.status === BookRequestStatus.AWAITING_ACTION;
+        return this.isPendingRequest(request);
       case 'won':
         return this.isDonated(request.status);
       case 'finished':
-        return request.status === BookRequestStatus.REFUSED || request.status === BookRequestStatus.CANCELED;
+        return this.isFinishedRequest(request);
       default:
         return true;
     }

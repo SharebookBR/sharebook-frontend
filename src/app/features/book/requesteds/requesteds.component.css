@@ -212,6 +212,11 @@
   width: 100%;
 }
 
+.request-card__actions .request-card__cancel {
+  align-self: flex-start;
+  width: auto;
+}
+
 .request-card__actions ::ng-deep .app-action-button {
   justify-content: center;
   border-radius: 8px;

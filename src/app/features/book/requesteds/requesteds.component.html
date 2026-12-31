@@ -82,17 +82,17 @@
                 <span
                   class="custom-badge request-card__status"
               [ngStyle]="{
-                backgroundColor: getStatusBadgeBackgroundColor(element.status),
-                color: getStatusBadgeTextColor(element.status)
+                backgroundColor: isClosedDonation(element) ? '#eef1f4' : getStatusBadgeBackgroundColor(element.status),
+                color: isClosedDonation(element) ? '#414141' : getStatusBadgeTextColor(element.status)
               }"
-                  [attr.title]="getTranslatedStatusDescription(element.status)"
-                >{{ getStatusBadgeLabel(element.status) }}</span>
+                  [attr.title]="isClosedDonation(element) ? 'Doação encerrada' : getTranslatedStatusDescription(element.status)"
+                >{{ isClosedDonation(element) ? 'Doação encerrada' : getStatusBadgeLabel(element.status) }}</span>
                 @if (isDonated(element.status)) {
                   <span class="winner-message">Você ganhou 🎉</span>
                 }
               </div>
               <div class="request-card__meta">
-                @if (isAwaitingDecision(element.status) && element.chooseDate) {
+                @if (isAwaitingDecision(element.status) && !isClosedDonation(element) && element.chooseDate) {
                   <div class="meta-line">
                     <span class="meta-label">Data prevista da escolha:</span>
                     <span class="meta-value">{{ element.chooseDate | date:'dd/MM/yyyy':'UTC' }}</span>
@@ -156,7 +156,9 @@
                 }
                 @if (canCancelRequest(element)) {
                   <app-action-button
+                    class="request-card__cancel"
                     variant="danger"
+                    appearance="stroked"
                     icon="delete_outline"
                     (action)="onCustomActionColum('cancelarPedido', element)"
                     >
