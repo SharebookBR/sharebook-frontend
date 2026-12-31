@@ -264,6 +264,17 @@ describe('BookService', () => {
       }
     ));
 
+    it('inclui bookId como filtro exato quando informado', inject(
+      [HttpTestingController, BookService],
+      (httpMock: HttpTestingController, service: BookService) => {
+        const id = '01a2bed0-9ad7-74db-a9f2-5304a673b73f';
+        service.getAdminBooks(1, 24, undefined, undefined, 'all', undefined, id).subscribe();
+        const req = httpMock.expectOne((r) => r.url === `${config.apiEndpoint}/book/Admin`);
+        expect(req.request.params.get('bookId')).toBe(id);
+        req.flush({});
+      }
+    ));
+
     it('inclui bucket quando informado e diferente de "all"', inject(
       [HttpTestingController, BookService],
       (httpMock: HttpTestingController, service: BookService) => {
