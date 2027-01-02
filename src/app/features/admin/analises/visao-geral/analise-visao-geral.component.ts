@@ -227,7 +227,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
       ...[sessions, downloads, logins, signups].flatMap(series => (series ?? []).map(point => point.label)),
       ...[topBooksByViewsPerWeek, topBooksByDownloadsPerWeek, eventSummaryPerWeek,
         physicalShelfBooksPerWeek, homeShelfBooksPerWeek].flatMap(map => Object.keys(map ?? {}))
-    ])].sort();
+    ])].sort((a, b) => a.localeCompare(b));
   }
 
   private defaultWeek(): string {
