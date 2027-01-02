@@ -72,7 +72,19 @@ interface SearchConsoleAnalytics {
   daily: SearchConsoleDailyMetric[];
   opportunities: SearchConsoleOpportunity[];
 }
+interface ReportWeek {
+  key: string;
+  startDate: string;
+  endDate: string;
+  previousWeekKey: string;
+  isComplete: boolean;
+}
+interface WeekCalendar {
+  currentWeekKey: string;
+  weeks: ReportWeek[];
+}
 interface DashboardData {
+  weekCalendar?: WeekCalendar;
   sessions: WeeklyPoint[];
   downloads: WeeklyPoint[];
   totalDownloads: number;
@@ -114,7 +126,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   data: DashboardData | null = null;
   loading = true;
   error = false;
-  selectedWeek = '';
+  selectedWeek = 'all';
 
   readonly tabs: { id: OverviewTab; label: string }[] = [
     { id: 'resumo', label: 'Resumo' },
@@ -163,13 +175,13 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
   ngOnInit() {
     const hash = window.location.hash.slice(1);
     this.activeTab = this.tabs.find(tab => tab.id === hash)?.id ?? 'resumo';
-    this.http.get<DashboardData>(`${environment.apiEndpoint}/analytics/dashboard`)
+    this.http.get<DashboardData>(`${environment.apiEndpoint}/analytics/dashboard`, { params: { isoWeeks: true } })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: data => {
           this.data = data;
           this.loading = false;
-          this.selectedWeek = this.currentWeekLabel();
+          this.selectedWeek = this.defaultWeek();
         },
         error: () => {
           this.loading = false;
@@ -202,12 +214,26 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   get allLabels(): string[] {
     if (!this.data) return [];
-    const s = new Set([
-      ...this.data.sessions.map(x => x.label),
-      ...this.data.downloads.map(x => x.label)
-      , ...this.data.logins.map(x => x.label), ...this.data.signups.map(x => x.label)
-    ]);
-    return Array.from(s).sort();
+    // ISO payloads use the API's union of all weekly series and maps.
+    if (this.data.weekCalendar) {
+      return this.data.weekCalendar.weeks.map(week => week.key);
+    }
+
+    // Older backends ignore isoWeeks. Preserve their raw keys without assigning ISO dates.
+    const { sessions, downloads, logins, signups, topBooksByViewsPerWeek,
+      topBooksByDownloadsPerWeek, eventSummaryPerWeek, physicalShelfBooksPerWeek,
+      homeShelfBooksPerWeek } = this.data;
+    return [...new Set([
+      ...[sessions, downloads, logins, signups].flatMap(series => (series ?? []).map(point => point.label)),
+      ...[topBooksByViewsPerWeek, topBooksByDownloadsPerWeek, eventSummaryPerWeek,
+        physicalShelfBooksPerWeek, homeShelfBooksPerWeek].flatMap(map => Object.keys(map ?? {}))
+    ])].sort();
+  }
+
+  private defaultWeek(): string {
+    const current = this.data?.weekCalendar?.currentWeekKey;
+    const options = this.weekOptions;
+    return current && options.includes(current) ? current : options[0] ?? 'all';
   }
 
   get sessionsMap(): Record<string, number> {
@@ -242,7 +268,8 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   get requestsMap(): Record<string, number> {
     return Object.entries(this.data?.eventSummaryPerWeek ?? {}).reduce((acc, [week, events]) => {
-      acc[week] = events.find(event => event.eventName === 'book_request_success')?.count ?? 0;
+      const requests = events.find(event => event.eventName === 'book_request_success');
+      if (requests) acc[week] = requests.count;
       return acc;
     }, {} as Record<string, number>);
   }
@@ -274,14 +301,15 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
 
   kpiNote(valuesByWeek: Record<string, number>): string {
     if (!this.selectedWeek || this.selectedWeek === 'all') return 'últimas 12 semanas';
-    // A semana em andamento está incompleta: compará-la com uma semana cheia enganaria.
-    if (this.selectedWeek === this.currentWeekLabel()) return 'semana em andamento';
+    const week = this.reportWeek(this.selectedWeek);
+    const previousWeek = week && this.reportWeek(week.previousWeekKey);
+    if (!week?.isComplete || !previousWeek?.isComplete) return this.weekOptionLabel(this.selectedWeek);
 
-    const previousWeek = this.allLabels[this.allLabels.indexOf(this.selectedWeek) - 1];
-    const previous = previousWeek ? valuesByWeek[previousWeek] ?? 0 : 0;
-    if (previous === 0) return this.isoToFriendly(this.selectedWeek);
+    const current = valuesByWeek[week.key];
+    const previous = valuesByWeek[previousWeek.key];
+    if (current === undefined || previous === undefined || previous === 0) return this.weekOptionLabel(this.selectedWeek);
 
-    const change = (((valuesByWeek[this.selectedWeek] ?? 0) - previous) / previous) * 100;
+    const change = ((current - previous) / previous) * 100;
     const prefix = change > 0 ? '+' : '';
     return `${prefix}${change.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% vs semana anterior`;
   }
@@ -313,18 +341,33 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     return [...this.allLabels].reverse();
   }
 
-  isoToFriendly(label: string): string {
-    const [yearStr, weekStr] = label.split('-W');
-    const year = parseInt(yearStr, 10);
-    const week = parseInt(weekStr, 10);
-    // Monday of ISO week
-    const jan4 = new Date(year, 0, 4);
-    const monday = new Date(jan4);
-    monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (week - 1) * 7);
-    const weekInMonth = Math.floor((monday.getDate() - 1) / 7) + 1;
-    const month = String(monday.getMonth() + 1).padStart(2, '0');
-    return `${monday.getFullYear()}-${month}-W${weekInMonth}`;
+  private reportWeek(key: string): ReportWeek | undefined {
+    return this.data?.weekCalendar?.weeks.find(week => week.key === key);
   }
+
+  weekOptionLabel(key: string): string {
+    const week = this.reportWeek(key);
+    if (!week) return key;
+
+    const range = this.weekRange(key);
+    if (key === this.data?.weekCalendar?.currentWeekKey) return `${range} · em andamento`;
+    return week.isComplete ? range : `${range} · dados parciais`;
+  }
+
+  private weekRange(key: string): string {
+    const week = this.reportWeek(key);
+    if (!week) return key;
+
+    // Format date-only values in UTC to avoid moving a property date in the viewer's timezone.
+    const format = (date: string) => {
+      const day = Number(date.slice(8, 10));
+      const month = AnaliseVisaoGeralComponent.shortMonth.format(new Date(`${date}T00:00:00Z`)).replace(/\.$/, '');
+      return `${day} ${month}`;
+    };
+    return `${format(week.startDate)} – ${format(week.endDate)}`;
+  }
+
+  private static readonly shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
 
   get currentTopViews(): BookMetric[] {
     if (!this.data) return [];
@@ -535,18 +578,8 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     return 'https://sharebook.com.br';
   }
 
-  currentWeekLabel(): string {
-    const now = new Date();
-    const jan4 = new Date(now.getFullYear(), 0, 4);
-    const startOfWeek1 = new Date(jan4);
-    startOfWeek1.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
-    const diff = now.getTime() - startOfWeek1.getTime();
-    const week = Math.floor(diff / (7 * 86400000)) + 1;
-    return `${now.getFullYear()}-W${String(week).padStart(2, '0')}`;
-  }
-
   onWeekChange(week: string) {
-    this.selectedWeek = week;
+    this.selectedWeek = week === 'all' || this.weekOptions.includes(week) ? week : this.defaultWeek();
     this.updateCharts();
   }
 
@@ -554,7 +587,7 @@ export class AnaliseVisaoGeralComponent implements OnInit, AfterViewInit, OnDest
     if (!this.chartSessionsRef?.nativeElement || !this.chartDownloadsRef?.nativeElement) return;
 
     const isoLabels = this.allLabels;
-    const friendlyLabels = isoLabels.map(l => this.isoToFriendly(l));
+    const friendlyLabels = isoLabels.map(l => this.weekRange(l));
     const current = this.selectedWeek;
 
     const bgS = isoLabels.map(l => l === current ? this.ORANGE : this.BLUE);

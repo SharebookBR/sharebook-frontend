@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { NEVER } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { AnaliseVisaoGeralComponent } from './analise-visao-geral.component';
 
 describe('AnaliseVisaoGeralComponent', () => {
@@ -117,19 +117,90 @@ describe('AnaliseVisaoGeralComponent', () => {
     window.history.replaceState(null, '', original);
   });
 
-  it('compares a closed week with the previous one, but not the week in progress', () => {
-    spyOn(component, 'currentWeekLabel').and.returnValue('2026-W03');
-    component.data = {
-      sessions: [{ label: '2026-W01', value: 100 }, { label: '2026-W02', value: 120 }, { label: '2026-W03', value: 5 }],
-      downloads: [],
-      logins: [],
-      signups: []
-    } as any;
+  describe('weekly report', () => {
+    const truncated = { key: '2026-W51', startDate: '2026-12-14', endDate: '2026-12-20', previousWeekKey: '2026-W50', isComplete: false };
+    const dec = { key: '2026-W52', startDate: '2026-12-21', endDate: '2026-12-27', previousWeekKey: '2026-W51', isComplete: true };
+    const newYear = { key: '2026-W53', startDate: '2026-12-28', endDate: '2027-01-03', previousWeekKey: '2026-W52', isComplete: false };
+    const jan = { key: '2027-W01', startDate: '2027-01-04', endDate: '2027-01-10', previousWeekKey: '2026-W53', isComplete: false };
+    const sessions = [
+      { label: truncated.key, value: 10 }, { label: dec.key, value: 100 },
+      { label: newYear.key, value: 120 }, { label: jan.key, value: 3 }
+    ];
+    const page = (data: object) => {
+      const get = jasmine.createSpy('get').and.returnValue(of(data));
+      const view = new AnaliseVisaoGeralComponent({ get } as unknown as HttpClient);
+      view.ngOnInit();
+      return { view, get };
+    };
 
-    component.selectedWeek = '2026-W02';
-    expect(component.kpiNote(component.sessionsMap)).toBe('+20% vs semana anterior');
-    component.selectedWeek = '2026-W03';
-    expect(component.kpiNote(component.sessionsMap)).toBe('semana em andamento');
+    it('uses the ISO year and date range from the API, even on January 4 in the browser', () => {
+      jasmine.clock().install();
+      try {
+        jasmine.clock().mockDate(new Date('2027-01-04T02:59:59Z'));
+        const { view, get } = page({
+          sessions,
+          weekCalendar: { currentWeekKey: newYear.key, weeks: [dec, newYear] }
+        });
+        expect(get).toHaveBeenCalledWith(jasmine.stringMatching(/analytics\/dashboard$/), { params: { isoWeeks: true } });
+        expect(view.selectedWeek).toBe('2026-W53');
+        expect(view.weekOptions).toContain(view.selectedWeek);
+        expect(view.weekOptionLabel(view.selectedWeek)).toBe('28 dez – 3 jan · em andamento');
+        expect(view.kpiNote(view.sessionsMap)).not.toContain('%');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('keeps a valid fallback when a stale snapshot does not include the current week', () => {
+      const { view } = page({
+        sessions,
+        weekCalendar: { currentWeekKey: jan.key, weeks: [dec, newYear] }
+      });
+      expect(view.selectedWeek).toBe(newYear.key);
+      expect(view.weekOptionLabel(view.selectedWeek)).toBe('28 dez – 3 jan · dados parciais');
+      expect(view.kpiNote(view.sessionsMap)).not.toContain('%');
+      view.onWeekChange('2027-W00');
+      expect(view.selectedWeek).toBe(newYear.key);
+    });
+
+    it('restores deltas only for two consecutive, covered weeks with reported values', () => {
+      const { view } = page({
+        sessions,
+        weekCalendar: { currentWeekKey: jan.key, weeks: [truncated, dec, { ...newYear, isComplete: true }, jan] }
+      });
+      expect(view.selectedWeek).toBe(jan.key);
+      expect(view.weekOptionLabel(jan.key)).toBe('4 jan – 10 jan · em andamento');
+      view.onWeekChange(newYear.key);
+      expect(view.kpiNote(view.sessionsMap)).toBe('+20% vs semana anterior');
+      expect(view.kpiNote({ [dec.key]: 100 })).not.toContain('%'); // Missing current row is not a measured zero.
+      expect(view.kpiNote({ [dec.key]: 100, [newYear.key]: 0 })).toBe('-100% vs semana anterior');
+      view.onWeekChange(dec.key);
+      expect(view.kpiNote(view.sessionsMap)).not.toContain('%'); // Previous week is truncated.
+      view.onWeekChange(jan.key);
+      expect(view.kpiNote(view.sessionsMap)).not.toContain('%');
+
+      const { view: gapped } = page({
+        sessions,
+        weekCalendar: { currentWeekKey: jan.key, weeks: [{ ...truncated, isComplete: true }, { ...newYear, isComplete: true }, jan] }
+      });
+      gapped.onWeekChange(newYear.key);
+      expect(gapped.kpiNote(gapped.sessionsMap)).not.toContain('%');
+    });
+
+    it('uses raw keys and the union of weekly maps against an older API without claiming completeness', () => {
+      const { view } = page({
+        sessions: [{ label: dec.key, value: 100 }],
+        downloads: [{ label: dec.key, value: 1 }],
+        topBooksByDownloadsPerWeek: { [newYear.key]: [] },
+        eventSummaryPerWeek: { [newYear.key]: [] },
+        homeShelfBooksPerWeek: { [jan.key]: {} }
+      });
+      expect(view.weekOptions).toEqual([jan.key, newYear.key, dec.key]);
+      expect(view.selectedWeek).toBe(jan.key);
+      expect(view.weekOptionLabel(jan.key)).toBe(jan.key);
+      expect(view.kpiNote({ [newYear.key]: 100, [jan.key]: 10 })).toBe(jan.key);
+      expect(page({ weekCalendar: { currentWeekKey: jan.key, weeks: [] } }).view.selectedWeek).toBe('all');
+    });
   });
 
   it('counts successful book requests in the selected week and total period', () => {
