@@ -10,13 +10,14 @@
     </nav>
     @if (activeTab === 'busca') {
       <span class="fixed-period">Período fixo: últimos {{ searchConsole.available && searchSource === 'google' ? 28 : 30 }} dias</span>
-    } @else {
-    <select class="week-select" [(ngModel)]="selectedWeek" (ngModelChange)="onWeekChange($event)">
-      <option value="all">Todas as semanas</option>
-      @for (w of weekOptions; track w) {
-        <option [value]="w">{{ isoToFriendly(w) }}</option>
-      }
-    </select>
+    } @else if (data) {
+      <label for="analytics-week-select" class="sr-only">Semana do relatório</label>
+      <select id="analytics-week-select" class="week-select" [ngModel]="selectedWeek" (ngModelChange)="onWeekChange($event)">
+        <option value="all">Todas as semanas</option>
+        @for (w of weekOptions; track w) {
+          <option [value]="w">{{ weekOptionLabel(w) }}</option>
+        }
+      </select>
     }
   </div>
 
